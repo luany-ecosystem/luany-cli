@@ -36,6 +36,7 @@ const {
     classify,
     createBatcher,
     isAllowedOrigin,
+    shouldPoll,
 } = require('./watcher-lib');
 
 // ── Config ────────────────────────────────────────────────────────────────────
@@ -109,7 +110,12 @@ const batcher = createBatcher((actions) => {
 
 // ── File watcher ──────────────────────────────────────────────────────────────
 
+// WSL 2 + a project on a Windows drive (/mnt/c…): no change events, poll.
+const polling = shouldPoll(projectRoot);
+
 const watcher = chokidar.watch(buildWatchPaths(projectRoot), {
+    usePolling:        polling,
+    interval:          300,
     // Hidden files, node_modules, top-level vendor/, storage cache/logs —
     // evaluated relative to the project root.
     ignored:           createIgnored(projectRoot),
@@ -122,7 +128,7 @@ const watcher = chokidar.watch(buildWatchPaths(projectRoot), {
 });
 
 watcher.on('ready', () => {
-    process.stdout.write(`[LDE] Watching for changes in ${projectRoot}\n`);
+    process.stdout.write(`[LDE] Watching for changes in ${projectRoot}${polling ? ' (polling: Windows drive under WSL)' : ''}\n`);
 });
 
 const labels = { change: 'Changed', add: 'Added', unlink: 'Removed' };

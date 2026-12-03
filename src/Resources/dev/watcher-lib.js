@@ -212,8 +212,33 @@ function isAllowedOrigin(origin, extraHosts = []) {
     return allowed.includes(host) || host.endsWith('.localhost');
 }
 
+/**
+ * Whether file changes must be polled instead of waiting for events.
+ *
+ * Under WSL 2, files on the Windows drives (/mnt/c, /mnt/d…) raise no
+ * inotify events when a Windows program (VS Code, an editor) saves them,
+ * so chokidar never sees the change. Polling there is the only reliable
+ * way. LDE_POLL=1 forces it, LDE_POLL=0 disables it.
+ *
+ * @param  {string} projectRoot
+ * @param  {{ platform?: string, env?: object, osRelease?: string }} [ctx]
+ * @returns {boolean}
+ */
+function shouldPoll(projectRoot, ctx = {}) {
+    const env = ctx.env || process.env;
+    if (env.LDE_POLL === '1') return true;
+    if (env.LDE_POLL === '0') return false;
+
+    const platform  = ctx.platform || process.platform;
+    const osRelease = ctx.osRelease !== undefined ? ctx.osRelease : require('os').release();
+    const isWsl     = platform === 'linux' && /microsoft|wsl/i.test(osRelease);
+
+    return isWsl && /^\/mnt\/[a-z]\//i.test(toPosix(projectRoot) + '/');
+}
+
 module.exports = {
     WATCH_GLOBS,
+    shouldPoll,
     toPosix,
     buildWatchPaths,
     relativeTo,
