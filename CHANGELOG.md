@@ -6,6 +6,11 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- `luany dev` live reload under WSL 2 with the project on a Windows drive (`/mnt/c/…`): files saved by Windows programs (VS Code, editors) raise no inotify events there, so no change was ever seen. The watcher now polls in that case (and says so); `LDE_POLL=1` forces polling, `LDE_POLL=0` disables it.
+
 ## [1.13.0] — 2026-11-23
 
 ### Added

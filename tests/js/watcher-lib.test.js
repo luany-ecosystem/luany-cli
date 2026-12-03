@@ -137,3 +137,15 @@ test('origin check allows the configured dev host', () => {
     assert.equal(lib.isAllowedOrigin('http://my-app.test:8000', ['my-app.test']), true);
     assert.equal(lib.isAllowedOrigin('http://other.test:8000', ['my-app.test']), false);
 });
+
+test('polling on Windows drives under WSL only', () => {
+    const { shouldPoll } = require('../../src/Resources/dev/watcher-lib');
+    const wsl = { platform: 'linux', osRelease: '6.6.87.2-microsoft-standard-WSL2', env: {} };
+
+    assert.strictEqual(shouldPoll('/mnt/c/Users/ana/app', wsl), true);
+    assert.strictEqual(shouldPoll('/home/ana/app', wsl), false, 'Linux disk: events work');
+    assert.strictEqual(shouldPoll('/mnt/c/app', { platform: 'linux', osRelease: '6.1.0-generic', env: {} }), false, 'plain Linux');
+    assert.strictEqual(shouldPoll('C:\\app', { platform: 'win32', osRelease: '10.0', env: {} }), false, 'Windows itself');
+    assert.strictEqual(shouldPoll('/home/ana/app', { ...wsl, env: { LDE_POLL: '1' } }), true, 'forced on');
+    assert.strictEqual(shouldPoll('/mnt/c/app', { ...wsl, env: { LDE_POLL: '0' } }), false, 'forced off');
+});
