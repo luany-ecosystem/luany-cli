@@ -4,8 +4,11 @@ namespace LuanyCli\Commands;
 
 use Luany\Database\Seeder\SeederRunner;
 use LuanyCli\Env;
+use LuanyCli\Output\CommandError;
+use LuanyCli\Output\Output;
+use LuanyCli\Output\StructuredCommand;
 
-class DbSeedCommand extends MigrateBaseCommand
+class DbSeedCommand extends MigrateBaseCommand implements StructuredCommand
 {
     public function name(): string
     {
@@ -24,33 +27,58 @@ class DbSeedCommand extends MigrateBaseCommand
 
         $class = $this->resolveClass($args);
         $path  = Env::basePath() . '/database/seeders';
+        $out   = Output::current();
 
         if (!is_dir($path)) {
-            fwrite(STDERR, "\n  \033[31m✗\033[0m  Seeders directory not found: database/seeders/\n\n");
-            exit(1);
+            throw new CommandError('LUANY-SEED-001');
         }
 
-        echo "\n";
+        $out->compact();
+        $out->line();
 
-        $runner = new SeederRunner($this->pdo(), $path);
+        if ($out->dryRun) {
+            $out->data(['seeders' => [$class]]);
+            $out->say('LUANY-SEED-005', ['class' => $class], 'info');
+            $out->line();
+            return;
+        }
+
+        $out->data(['seeders' => self::seed($this->pdo(), $path, $class)]);
+        $out->line();
+        $out->say('LUANY-SEED-003');
+        $out->line();
+    }
+
+    /**
+     * Run $class (and the seeders it calls); returns the classes run.
+     *
+     * @return list<string>
+     */
+    public static function seed(\PDO $pdo, string $path, string $class): array
+    {
+        $out  = Output::current();
+        $done = [];
 
         try {
-            $runner->run($class, function (string $seeder) {
-                echo "  \033[32m✓\033[0m  Seeded: {$seeder}\n";
+            (new SeederRunner($pdo, $path))->run($class, function (string $seeder) use ($out, &$done): void {
+                $done[] = $seeder;
+                $out->say('LUANY-SEED-002', ['class' => $seeder]);
             });
-        } catch (\RuntimeException $e) {
-            fwrite(STDERR, "  \033[31m✗\033[0m  {$e->getMessage()}\n\n");
-            exit(1);
+        } catch (CommandError $e) {
+            throw $e;
+        } catch (\PDOException | \RuntimeException | \Error $e) {
+            throw new CommandError('LUANY-SEED-004', ['message' => $e->getMessage()]);
         }
 
-        echo "\n  \033[32m✓\033[0m  Seeding complete.\n\n";
+        return $done;
     }
 
     /**
      * Resolve the seeder class from args.
      * Supports: --class=UserSeeder  or  --class UserSeeder
+     *
+     * @param array<int, string> $args
      */
-    /** @param array<int, string> $args */
     private function resolveClass(array $args): string
     {
         foreach ($args as $i => $arg) {

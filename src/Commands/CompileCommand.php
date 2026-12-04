@@ -4,16 +4,26 @@ namespace LuanyCli\Commands;
 
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
+use LuanyCli\Output\CommandError;
+use LuanyCli\Output\Output;
+use LuanyCli\Output\StructuredCommand;
 
 /**
  * compile — .lphp (PHP em português, luany/lphp) → .php next to each file.
  * `luany dev` does it on every save. The generated .php is committed;
  * `--check` (for CI) fails when one is out of date, empty or missing.
+ *
+ * Uses the project's own luany/lphp (its vendor/autoload.php), so the
+ * compiler version is the one the project pinned.
  */
-class CompileCommand extends BaseCommand
+class CompileCommand extends BaseCommand implements StructuredCommand
 {
     /** Directories that may hold .lphp files. */
     public const DIRS = ['app', 'routes', 'database', 'config'];
+
+    private const BUILDER = 'Luany\\Lphp\\Builder';
+    private const HOOK    = 'Luany\\Lphp\\Hook';
+    private const ERROR   = 'Luany\\Lphp\\CompileError';
 
     public function name(): string
     {
@@ -22,7 +32,7 @@ class CompileCommand extends BaseCommand
 
     public function description(): string
     {
-        return 'Compile the .lphp files (PHP in Portuguese) into .php';
+        return 'Compile the .lphp files (PHP in Portuguese) into .php (--check: only verify)';
     }
 
     /** @param array<int, string> $args */
@@ -30,14 +40,23 @@ class CompileCommand extends BaseCommand
     {
         $base = Env::basePath();
         if (self::compilerPath($base) === null) {
-            fwrite(STDERR, "\n  \033[31m✗\033[0m  luany/lphp is not installed in this project: composer require luany/lphp\n\n");
-            exit(1);
+            throw new CommandError('LUANY-COMPILE-001');
         }
 
-        exit(self::compileProject($base, in_array('--check', $args, true)));
+        $out   = Output::current();
+        $check = in_array('--check', $args, true);
+        $out->compact();
+        $out->line();
+
+        $stale = self::run($base, $check || $out->dryRun);
+        if ($check && $stale !== []) {
+            $out->line();
+            throw new CommandError('LUANY-COMPILE-008', ['count' => count($stale)]);
+        }
+        $out->line();
     }
 
-    /** vendor/bin/lphp of the project, or null. */
+    /** vendor/luany/lphp/bin/lphp of the project, or null. */
     public static function compilerPath(string $base): ?string
     {
         $bin = rtrim($base, '/\\') . '/vendor/luany/lphp/bin/lphp';
@@ -48,38 +67,98 @@ class CompileCommand extends BaseCommand
     /**
      * Compile every .lphp of the project (or, with $check, only verify that
      * every generated .php is up to date); returns the compiler's exit code.
+     * Used by `luany dev` on start.
      */
     public static function compileProject(string $base, bool $check = false): int
     {
-        $bin  = self::compilerPath($base);
-        $dirs = array_values(array_filter(
-            array_map(fn (string $d): string => rtrim($base, '/\\') . '/' . $d, self::DIRS),
-            'is_dir'
-        ));
-        if ($bin === null || $dirs === []) {
+        if (self::compilerPath($base) === null) {
             return 0;
         }
+        try {
+            return self::run($base, $check) === [] ? 0 : 1;
+        } catch (CommandError $e) {
+            fwrite(STDERR, '  ✗  ' . Output::current()->text->text($e->messageCode, $e->params) . "\n");
+            return 1;
+        }
+    }
 
-        $cmd = array_merge([PHP_BINARY, $bin, 'compile'], $dirs, $check ? ['--check'] : []);
-        $process = proc_open($cmd, [1 => STDOUT, 2 => STDERR], $pipes, $base);
-        $code = is_resource($process) ? proc_close($process) : 1;
-        if ($check) {
-            return $code;
+    /**
+     * @return list<string> with $verify: the out-of-date files (nothing is
+     *                      written); otherwise the compiled files
+     */
+    private static function run(string $base, bool $verify): array
+    {
+        $out  = Output::current();
+        $base = rtrim($base, '/\\');
+        self::loadCompiler($base);
+
+        $dirs = array_values(array_filter(
+            array_map(fn (string $d): string => $base . '/' . $d, self::DIRS),
+            'is_dir'
+        ));
+        $relative = fn (string $path): string => ltrim(substr($path, strlen($base)), '/\\');
+
+        $builderClass = self::BUILDER;
+        $builder      = new $builderClass();
+        $files        = [];
+
+        try {
+            foreach ($dirs as $dir) {
+                array_push($files, ...($verify ? $builder->stale($dir) : $builder->siblings($dir)));
+            }
+        } catch (\Throwable $e) {
+            if (!is_a($e, self::ERROR)) {
+                throw $e;
+            }
+            throw new CommandError('LUANY-COMPILE-006', ['message' => $e->getMessage()]);
         }
 
-        // The generated .php goes to git (option A): a pre-commit hook refuses
-        // commits with an out-of-date, empty or missing one — also without CI.
-        if (is_dir(rtrim($base, '/\\') . '/.git')) {
-            $hook = proc_open([PHP_BINARY, $bin, 'hook', $base], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $base);
-            if (is_resource($hook)) {
-                $said = (string) stream_get_contents($pipes[1]);
-                proc_close($hook);
-                if (!str_contains($said, 'já instalado')) {
-                    echo $said;
-                }
+        $files = array_map($relative, $files);
+
+        if ($verify) {
+            $out->data(['stale' => $files]);
+            foreach ($files as $file) {
+                $out->dryRun
+                    ? $out->say('LUANY-COMPILE-005', ['path' => $file], 'info')
+                    : $out->say('LUANY-COMPILE-003', ['path' => $file], 'warning');
+            }
+            if ($files === []) {
+                $out->say($out->dryRun ? 'LUANY-COMPILE-007' : 'LUANY-COMPILE-004', [], 'info');
+            }
+
+            return $files;
+        }
+
+        $out->data(['compiled' => $files]);
+        foreach ($files as $file) {
+            $out->say('LUANY-COMPILE-002', ['path' => $file]);
+        }
+        if ($files === []) {
+            $out->say('LUANY-COMPILE-007', [], 'info');
+        }
+
+        // The generated .php goes to git: a pre-commit hook refuses commits
+        // with an out-of-date, empty or missing one — also without CI.
+        if (is_dir($base . '/.git')) {
+            $hookClass = self::HOOK;
+            $state     = $hookClass::install($base);
+            $out->data(['hook' => $state]);
+            if ($state === 'installed' || $state === 'updated') {
+                $out->line("  \033[32m✓\033[0m  pre-commit hook {$state} (.git/hooks/pre-commit)");
             }
         }
 
-        return $code;
+        return [];
+    }
+
+    /** Make the project's luany/lphp classes available. */
+    private static function loadCompiler(string $base): void
+    {
+        if (!class_exists(self::BUILDER) && is_file($base . '/vendor/autoload.php')) {
+            require_once $base . '/vendor/autoload.php';
+        }
+        if (!class_exists(self::BUILDER)) {
+            throw new CommandError('LUANY-COMPILE-001');
+        }
     }
 }
