@@ -83,6 +83,15 @@ class Application
             self::finish($output, new CommandError($json ? 'LUANY-CLI-002' : 'LUANY-CLI-003', ['command' => $command->name()]));
         }
 
+        // `luany <command> --help` explains the command and never runs it:
+        // `migrate:fresh --help` must not drop the database.
+        if (in_array('--help', $args, true) || in_array('-h', $args, true)) {
+            echo method_exists($command, 'help')
+                ? $command->help()
+                : "\n  luany {$command->name()}\n\n  {$command->description()}\n\n";
+            exit(0);
+        }
+
         if ($command->requiresProject()) {
             self::assertInsideLuanyProject();
         }

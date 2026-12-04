@@ -95,6 +95,13 @@ class PortugueseCommandsTest extends TestCase
             $this->assertSame(0, $lintCode, $file);
         }
 
+        // Forms: errors and the previous values with luany/pt's helpers.
+        $create = (string) file_get_contents($this->project . '/views/pages/autores/create.lte');
+        $this->assertStringContainsString("@php(\$errors = sessao('errors', []))", $create);
+        $this->assertStringContainsString("@se(!empty(\$errors['nome']))", $create);
+        $this->assertStringContainsString("value=\"{{ valorAnterior('nome') }}\"", $create);
+        $this->assertStringNotContainsString("{{ old(", $create);
+
         // The generated views compile with the Portuguese directives.
         $engine = (new \Luany\Lte\Engine($this->project . '/views', $this->project . '/cache'))->setSyntax('pt');
         foreach (glob($this->project . '/views/pages/autores/*.lte') ?: [] as $view) {
@@ -112,6 +119,12 @@ class PortugueseCommandsTest extends TestCase
         $this->assertStringContainsString('extends Model', (string) file_get_contents($this->project . '/app/Models/Post.php'));
         $this->assertFileExists($this->project . '/app/Controllers/PostController.php');
         $this->assertStringContainsString('@listar(', (string) file_get_contents($this->project . '/views/pages/posts/index.lte'));
+
+        // Without luany/pt the helpers stay English (sessao() would not exist).
+        $create = (string) file_get_contents($this->project . '/views/pages/posts/create.lte');
+        $this->assertStringContainsString("session('errors', [])", $create);
+        $this->assertStringContainsString("{{ old('title') }}", $create);
+        $this->assertStringContainsString("@se(!empty(\$errors['title']))", $create);
     }
 
     public function test_single_generators_in_portuguese(): void

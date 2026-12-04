@@ -584,8 +584,29 @@ class MakeFeatureCommandTest extends TestCase
         $this->assertStringContainsString("{{ \$event->public ? 'Yes' : 'No' }}", $show);
 
         $edit = file_get_contents($this->baseDir . '/views/pages/events/edit.lte');
-        $this->assertStringContainsString("value=\"{{ \$event->starts_at?->format('Y-m-d\\TH:i') }}\"", $edit);
+        $this->assertStringContainsString("value=\"{{ old('starts_at', \$event->starts_at?->format('Y-m-d\\TH:i')) }}\"", $edit);
         $this->assertStringContainsString('type="datetime-local"', $edit);
+    }
+
+    public function test_forms_show_validation_errors_and_keep_what_was_typed(): void
+    {
+        $this->generate(['Post', 'title:string', 'body:text', 'published:boolean']);
+
+        foreach (['create', 'edit'] as $view) {
+            $lte = (string) file_get_contents($this->baseDir . "/views/pages/posts/{$view}.lte");
+            $this->assertStringContainsString("@php(\$errors = session('errors', []))", $lte, $view);
+            $this->assertStringContainsString("@if(!empty(\$errors['title']))", $lte, $view);
+            $this->assertStringContainsString("<p class=\"form-error\">{{ \$errors['body'][0] }}</p>", $lte, $view);
+            $this->assertStringContainsString('.form-error {', $lte, $view);
+        }
+
+        $create = (string) file_get_contents($this->baseDir . '/views/pages/posts/create.lte');
+        $this->assertStringContainsString("value=\"{{ old('title') }}\"", $create);
+        $this->assertStringContainsString("{{ old('body') }}</textarea>", $create);
+        $this->assertStringContainsString("{{ old('published') ? 'checked' : '' }}", $create);
+
+        $edit = (string) file_get_contents($this->baseDir . '/views/pages/posts/edit.lte');
+        $this->assertStringContainsString("value=\"{{ old('title', \$post->title) }}\"", $edit);
     }
 
     public function test_foreign_field_must_end_in_id(): void
