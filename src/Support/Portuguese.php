@@ -42,6 +42,7 @@ final class Portuguese
         'diagnostico'          => 'doctor',
         'sobre'                => 'about',
         'atualizar'            => 'self-update',
+        'compilar'             => 'compile',
     ];
 
     /** Portuguese field type => English field type (make:feature). */

@@ -193,6 +193,7 @@ class Application
         $registry->register(new DoctorCommand());
         $registry->register(new SelfUpdateCommand());
         $registry->register(new MakeFeatureCommand());
+        $registry->register(new \LuanyCli\Commands\CompileCommand());
 
         // "Luany em Português": luany criar:controlador, luany migrar, … (always on).
         foreach (\LuanyCli\Support\Portuguese::COMMANDS as $alias => $name) {

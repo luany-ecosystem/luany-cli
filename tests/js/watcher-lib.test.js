@@ -138,6 +138,16 @@ test('origin check allows the configured dev host', () => {
     assert.equal(lib.isAllowedOrigin('http://other.test:8000', ['my-app.test']), false);
 });
 
+test('.lphp files are watched and compiled, not reloaded', () => {
+    const { buildWatchPaths, classify } = require('../../src/Resources/dev/watcher-lib');
+    const paths = buildWatchPaths('/p');
+    assert.ok(paths.includes('/p/app/**/*.lphp'));
+    assert.ok(paths.includes('/p/routes/**/*.lphp'));
+    assert.deepStrictEqual(classify('change', '/p/app/A.lphp'), { action: 'compile', file: '/p/app/A.lphp' });
+    assert.deepStrictEqual(classify('add', '/p/app/A.lphp'), { action: 'compile', file: '/p/app/A.lphp' });
+    assert.deepStrictEqual(classify('unlink', '/p/app/A.lphp'), { action: 'reload' });
+});
+
 test('polling on Windows drives under WSL only', () => {
     const { shouldPoll } = require('../../src/Resources/dev/watcher-lib');
     const wsl = { platform: 'linux', osRelease: '6.6.87.2-microsoft-standard-WSL2', env: {} };
