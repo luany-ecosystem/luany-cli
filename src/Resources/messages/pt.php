@@ -84,6 +84,9 @@ return [
 
     'LUANY-DOCTOR-001' => 'Corra dentro de um projeto Luany para um diagnóstico completo.',
 
+    'LUANY-AI-001' => 'Escrito: :path',
+    'LUANY-AI-002' => 'O AGENTS.md está atualizado.',
+
     'kind.controller.created' => 'Controlador criado',
     'kind.model.created'      => 'Modelo criado',
     'kind.middleware.created' => 'Middleware criado',
@@ -128,6 +131,7 @@ return [
     'cmd.env:edit' => 'Editar um ficheiro de ambiente cifrado no seu editor',
     'cmd.env:encrypt' => 'Cifrar o .env para .env.{env}.encrypted (pode ir para o git)',
     'cmd.compile' => 'Compilar os ficheiros .lphp (PHP em português) para .php',
+    'cmd.ai:context' => 'Escrever o AGENTS.md (e o CLAUDE.md) para assistentes de código',
     'cmd.env:set' => 'Definir valores num ficheiro de ambiente cifrado (CHAVE=VALOR …)',
 
     'LUANY-CLI-009' => 'Utilização:',

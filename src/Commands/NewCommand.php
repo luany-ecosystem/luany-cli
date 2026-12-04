@@ -94,6 +94,14 @@ class NewCommand extends BaseCommand
             $migrated = $this->migrate($target);
         }
 
+        // AGENTS.md / CLAUDE.md: what coding assistants must know (luany ai:context).
+        try {
+            AiContextCommand::write($target);
+            $io->info('AGENTS.md written (coding assistants)');
+        } catch (\Throwable) {
+            // Never fail a new project over it; `luany ai:context` can redo it.
+        }
+
         if ($git && $this->gitAvailable()) {
             exec('git init -q ' . escapeshellarg($target) . ' 2>&1', $out, $code);
             $code === 0 ? $io->info('Git repository initialized') : $io->error('git init failed');
