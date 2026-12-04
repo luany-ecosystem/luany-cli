@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.15.0] — 2026-12-04
 
 ### Added
 - **`--json` and `--dry-run` on the remaining commands** (luany.cli/1 envelope, coded messages in English and Portuguese):
