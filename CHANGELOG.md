@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.16.1] — 2026-12-04
 
 ### Fixed
 - **`luany <command> --help` ran the command.** `luany migrate --help` applied the pending migrations, and `luany migrate:fresh --force --help` would have dropped every table. `--help` and `-h` now print the command's usage and description and exit without running anything, for every command.
