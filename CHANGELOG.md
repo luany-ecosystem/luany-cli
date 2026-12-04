@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.16.0] — 2026-12-04
 
 ### Added
 - **`luany ai:context`** (alias **`luany ia:contexto`**): writes `AGENTS.md` — what coding assistants (Claude Code, Copilot, Cursor, Codex…) must know about the project, so they write Luany code instead of guessing from Laravel — and a one-line `CLAUDE.md` that imports it (`@AGENTS.md`). The content is built from the project: installed `luany/*` versions, database driver, `LUANY_SYNTAX` (Portuguese directives), `luany/pt` (Portuguese PHP API), `luany/lphp` (`.lphp` rules); its language follows `LUANY_DEV_LANGUAGE`. Only the part between `<!-- luany:begin -->` and `<!-- luany:end -->` is rewritten — notes outside it, and an existing `CLAUDE.md`, are never touched. No `.env` value is ever written (only the names `DB_CONNECTION`, `LUANY_SYNTAX`, `LUANY_DEV_LANGUAGE` are read). `--dry-run` shows the diff; `--json` reports `agents` (created | updated | unchanged) and `claude` (created | kept).
