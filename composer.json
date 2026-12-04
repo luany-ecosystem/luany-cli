@@ -26,7 +26,8 @@
         "phpstan/phpstan": "^2.1",
         "luany/framework": "^1.6",
         "luany/lte": "^1.4",
-        "luany/lphp": "^0.1"
+        "luany/lphp": "^0.1",
+        "luany/database": "^1.9"
     },
     "autoload-dev": {
         "psr-4": {

@@ -3,10 +3,12 @@
 namespace LuanyCli\Commands;
 
 use Luany\Database\Migration\MigrationRunner;
-use Luany\Database\Seeder\SeederRunner;
 use LuanyCli\Env;
+use LuanyCli\Output\CommandError;
+use LuanyCli\Output\Output;
+use LuanyCli\Output\StructuredCommand;
 
-class MigrateFreshCommand extends MigrateBaseCommand
+class MigrateFreshCommand extends MigrateBaseCommand implements StructuredCommand
 {
     /**
      * Interactive console (overridable in tests).
@@ -29,56 +31,68 @@ class MigrateFreshCommand extends MigrateBaseCommand
     /** @param array<int, string> $args */
     public function handle(array $args): void
     {
-        $seed = in_array('--seed', $args, true);
-
+        $seed  = in_array('--seed', $args, true);
         $force = in_array('--force', $args, true);
+        $out   = Output::current();
 
-        if (!$force) {
+        if (!$force && !$out->dryRun) {
+            // --json cannot answer a question: it must say --force.
+            if ($out->json) {
+                throw new CommandError('LUANY-MIGRATE-014');
+            }
             echo "\n";
             if (!$this->console()->confirm("\033[33m⚠\033[0m  This drops ALL tables. Continue?", false)) {
-                echo "\n  \033[33m→\033[0m  Aborted.\n\n";
+                $out->say('LUANY-MIGRATE-013', [], 'info');
                 return;
             }
         }
 
         $this->loadProjectAutoload();
+        $out->compact();
+        $out->line();
+        $pdo = $this->pdo();
 
-        $pdo    = $this->pdo();
+        if ($out->dryRun) {
+            $all = array_column(self::migrationState($pdo, $this->migrationPath()), 'name');
+            $out->data(['dropped' => false, 'migrations' => $all, 'count' => count($all), 'seeders' => $seed ? ['DatabaseSeeder'] : []]);
+            $out->say('LUANY-MIGRATE-012', ['count' => count($all)], 'info');
+            foreach ($all as $name) {
+                $out->say('LUANY-MIGRATE-005', ['name' => $name], 'info');
+            }
+            if ($seed) {
+                $out->say('LUANY-SEED-005', ['class' => 'DatabaseSeeder'], 'info');
+            }
+            $out->line();
+            return;
+        }
+
         $runner = new MigrationRunner($pdo, $this->migrationPath());
+        self::guard(fn () => $runner->dropAll($pdo));
+        $out->say('LUANY-MIGRATE-011');
 
-        echo "\n";
-
-        $runner->dropAll($pdo);
-        echo "  \033[32m✓\033[0m  All tables dropped.\n";
-
-        $count = $runner->run(function (string $name, string $status) {
-            echo "  \033[32m✓\033[0m  Migrated: {$name}\n";
-        });
-
-        echo "\n  \033[32m✓\033[0m  {$count} migration(s) complete.\n";
+        $ran   = [];
+        $count = self::guard(fn (): int => $runner->run(function (string $name, string $status) use ($out, &$ran): void {
+            if ($status !== 'nothing') {
+                $ran[] = $name;
+                $out->say('LUANY-MIGRATE-003', ['name' => $name]);
+            }
+        }));
+        $out->line();
+        $out->say('LUANY-MIGRATE-004', ['count' => $count]);
+        $out->data(['dropped' => true, 'migrations' => $ran, 'count' => $count, 'seeders' => []]);
 
         if ($seed) {
             $seedersPath = Env::basePath() . '/database/seeders';
-
             if (!is_dir($seedersPath)) {
-                echo "\n  \033[33m→\033[0m  No seeders directory found — skipping.\n\n";
+                $out->line();
+                $out->say('LUANY-SEED-006', [], 'warning');
+                $out->line();
                 return;
             }
-
-            echo "\n";
-
-            $seeder = new SeederRunner($pdo, $seedersPath);
-
-            try {
-                $seeder->run('DatabaseSeeder', function (string $class) {
-                    echo "  \033[32m✓\033[0m  Seeded: {$class}\n";
-                });
-            } catch (\RuntimeException $e) {
-                fwrite(STDERR, "  \033[31m✗\033[0m  {$e->getMessage()}\n\n");
-                exit(1);
-            }
+            $out->line();
+            $out->data(['seeders' => DbSeedCommand::seed($pdo, $seedersPath, 'DatabaseSeeder')]);
         }
 
-        echo "\n";
+        $out->line();
     }
 }

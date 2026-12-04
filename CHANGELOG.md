@@ -6,6 +6,22 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- **`--json` and `--dry-run` on the remaining commands** (luany.cli/1 envelope, coded messages in English and Portuguese):
+  - `doctor --json`: `data.checks` (`group`, `name`, `status` = ok | warning | update | error | skipped, `value`), `data.healthy`, `data.in_project`.
+  - `migrate`, `migrate:rollback [--step=N]`, `migrate:fresh [--seed]`: `data.migrations` and `data.count`; `--dry-run` lists what would run or be rolled back and changes nothing — it does not even create the `_migrations` table. With `--json`, `migrate:fresh` needs `--force` (it cannot ask) — `LUANY-MIGRATE-014`.
+  - `db:seed [--class=…]`: `data.seeders`; `--dry-run` names the seeder without running it.
+  - `compile`: `data.compiled`, or with `--check` / `--dry-run` `data.stale`; `data.hook` (installed | updated | unchanged).
+- Message codes `LUANY-DB-*` (database settings and connection), `LUANY-MIGRATE-002…015`, `LUANY-SEED-*`, `LUANY-COMPILE-*`, `LUANY-DOCTOR-001`.
+
+### Changed
+- Database errors in the migration commands (no `.env`, missing driver, failed connection, a failing migration or seeder) end with a coded message instead of a PHP error, in human output too.
+- `luany compile` uses the project's `luany/lphp` classes directly (same version as before: the project's own), without starting a second PHP process.
+
+---
+
 ## [1.14.0] — 2026-12-04
 
 ### Added

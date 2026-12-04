@@ -3,8 +3,11 @@
 namespace LuanyCli\Commands;
 
 use Luany\Database\Migration\MigrationRunner;
+use LuanyCli\Output\CommandError;
+use LuanyCli\Output\Output;
+use LuanyCli\Output\StructuredCommand;
 
-class MigrateRollbackCommand extends MigrateBaseCommand
+class MigrateRollbackCommand extends MigrateBaseCommand implements StructuredCommand
 {
     private const USAGE = 'Usage: luany migrate:rollback [--step=N]';
 
@@ -25,38 +28,76 @@ class MigrateRollbackCommand extends MigrateBaseCommand
             echo "\n  " . self::USAGE . "\n\n"
                 . "  Rolls back the last migration batch.\n\n"
                 . "  Options:\n"
-                . "    --step=N   Roll back the last N migrations instead (newest first, across batches)\n\n";
+                . "    --step=N   Roll back the last N migrations instead (newest first, across batches)\n"
+                . "    --dry-run  Show what would be rolled back; nothing changes\n\n";
             return;
         }
 
         $step = self::parseStep($args);
+        $out  = Output::current();
+        $out->compact();
+        $out->line();
+        $pdo = $this->pdo();
 
-        echo "\n";
+        if ($out->dryRun) {
+            $names = self::toRollBack(self::migrationState($pdo, $this->migrationPath()), $step);
+            $out->data(['migrations' => $names, 'count' => count($names)]);
+            foreach ($names as $name) {
+                $out->say('LUANY-MIGRATE-009', ['name' => $name], 'info');
+            }
+            if ($names === []) {
+                $out->say('LUANY-MIGRATE-006', [], 'info');
+            }
+            $out->line();
+            return;
+        }
 
-        $output = function (string $name, string $status) {
+        $runner = new MigrationRunner($pdo, $this->migrationPath());
+        if ($step !== null && !method_exists($runner, 'rollbackLast')) {
+            throw new CommandError('LUANY-MIGRATE-010');
+        }
+
+        $done   = [];
+        $report = function (string $name, string $status) use ($out, &$done): void {
             if ($status === 'nothing') {
-                echo "  \033[33m→\033[0m  Nothing to rollback.\n";
+                $out->say('LUANY-MIGRATE-006', [], 'info');
                 return;
             }
-            echo "  \033[32m✓\033[0m  Rolled back: {$name}\n";
+            $done[] = $name;
+            $out->say('LUANY-MIGRATE-007', ['name' => $name]);
         };
 
-        $runner = $this->runner();
+        $count = self::guard(fn (): int => $step === null
+            ? $runner->rollback($report)
+            : $runner->rollbackLast($step, $report));
 
-        if ($step === null) {
-            $count = $runner->rollback($output);
-        } elseif (method_exists($runner, 'rollbackLast')) {
-            $count = $runner->rollbackLast($step, $output);
-        } else {
-            fwrite(STDERR, "  \033[31m✗\033[0m  --step needs a newer luany/database (MigrationRunner::rollbackLast). Run: composer update luany/database\n\n");
-            exit(1);
-        }
-
+        $out->data(['migrations' => $done, 'count' => $count]);
         if ($count > 0) {
-            echo "\n  \033[32m✓\033[0m  {$count} migration(s) rolled back.\n";
+            $out->line();
+            $out->say('LUANY-MIGRATE-008', ['count' => $count]);
+        }
+        $out->line();
+    }
+
+    /**
+     * What a rollback would undo, newest first: the last batch, or with
+     * $step the last N migrations across batches.
+     *
+     * @param list<array{name: string, ran: bool, batch: int|null, order: int|null}> $state
+     * @return list<string>
+     */
+    public static function toRollBack(array $state, ?int $step): array
+    {
+        $ran = array_values(array_filter($state, fn (array $m): bool => $m['ran']));
+        usort($ran, fn (array $a, array $b): int => $b['order'] <=> $a['order']);
+
+        if ($step !== null) {
+            return array_column(array_slice($ran, 0, $step), 'name');
         }
 
-        echo "\n";
+        $last = $ran === [] ? null : max(array_column($ran, 'batch'));
+
+        return array_values(array_column(array_filter($ran, fn (array $m): bool => $m['batch'] === $last), 'name'));
     }
 
     /**
@@ -88,10 +129,5 @@ class MigrateRollbackCommand extends MigrateBaseCommand
         }
 
         return $step;
-    }
-
-    private function runner(): MigrationRunner
-    {
-        return new MigrationRunner($this->pdo(), $this->migrationPath());
     }
 }

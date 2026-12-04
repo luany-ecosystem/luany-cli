@@ -3,11 +3,26 @@
 namespace LuanyCli\Commands;
 
 use LuanyCli\BaseCommand;
+use LuanyCli\Output\Output;
+use LuanyCli\Output\StructuredCommand;
 use LuanyCli\Support\ProjectFinder;
 use LuanyCli\Env;
 
-class DoctorCommand extends BaseCommand
+class DoctorCommand extends BaseCommand implements StructuredCommand
 {
+    /** @var list<array{group: string, name: string, status: string, value: string}> */
+    private array $checks = [];
+
+    private string $group = 'environment';
+
+    private const ICONS = [
+        'ok'      => "\033[32m✓\033[0m",
+        'warning' => "\033[33m⚠\033[0m",
+        'update'  => "\033[33m!\033[0m",
+        'error'   => "\033[31m✗\033[0m",
+        'skipped' => "\033[90m–\033[0m",
+    ];
+
     public function name(): string
     {
         return 'doctor';
@@ -26,8 +41,11 @@ class DoctorCommand extends BaseCommand
     /** @param array<int, string> $args */
     public function handle(array $args): void
     {
-        echo "\n  \033[33mLuany Environment Check\033[0m\n";
-        echo "  " . str_repeat('─', 50) . "\n\n";
+        $out = Output::current();
+        $this->checks = [];
+        $this->group  = 'environment';
+        $out->line("\n  \033[33mLuany Environment Check\033[0m");
+        $out->line("  " . str_repeat('─', 50) . "\n");
 
         // ── Global checks ─────────────────────────────────────────────────────
 
@@ -45,12 +63,14 @@ class DoctorCommand extends BaseCommand
         $base = \LuanyCli\Env::basePath();
 
         if (!ProjectFinder::isLuanyProject($base)) {
-            echo "\n  \033[33m→\033[0m  Run inside a Luany project for a full health check.\n\n";
+            $this->report(false);
+            $out->say('LUANY-DOCTOR-001', [], 'info');
             return;
         }
 
-        echo "\n  \033[33mProject Health\033[0m\n";
-        echo "  " . str_repeat('─', 50) . "\n\n";
+        $this->group = 'project';
+        $out->line("\n  \033[33mProject Health\033[0m");
+        $out->line("  " . str_repeat('─', 50) . "\n");
 
         $this->checkFile('.env',            $base . '/.env');
         $this->checkDir('vendor',           $base . '/vendor');
@@ -63,14 +83,12 @@ class DoctorCommand extends BaseCommand
         try {
             $appKey = (string) \LuanyCli\Support\EnvRepository::load($base)->get('APP_KEY', '');
         } catch (\LuanyCli\Support\EnvException $e) {
-            printf("  \033[31m✗\033[0m  %-30s %s\n", '.env', 'not readable — check permissions');
+            $this->row('.env', 'error', 'not readable — check permissions');
             $appKey = '';
         }
         $keyOk = !empty($appKey);
         // Recommended, not required: nothing in the framework reads APP_KEY yet.
-        $icon  = $keyOk ? "\033[32m✓\033[0m" : "\033[33m⚠\033[0m";
-        $value = $keyOk ? 'configured' : 'not set — recommended: luany key:generate';
-        printf("  %s  %-30s %s\n", $icon, 'APP_KEY', $value);
+        $this->row('APP_KEY', $keyOk ? 'ok' : 'warning', $keyOk ? 'configured' : 'not set — recommended: luany key:generate');
 
         $this->checkFile('bootstrap/app.php',  $base . '/bootstrap/app.php');
         $this->checkFile('public/index.php',   $base . '/public/index.php');
@@ -83,10 +101,27 @@ class DoctorCommand extends BaseCommand
         if ($usesDatabase) {
             $this->checkDatabase($base);
         } else {
-            printf("  \033[90m–\033[0m  %-30s %s\n", 'database', 'not used (luany/database not installed)');
+            $this->row('database', 'skipped', 'not used (luany/database not installed)');
         }
 
-        echo "\n";
+        $this->report(true);
+        $out->line();
+    }
+
+    /** One check: printed as a row, and kept for --json. */
+    private function row(string $name, string $status, string $value): void
+    {
+        $this->checks[] = ['group' => $this->group, 'name' => $name, 'status' => $status, 'value' => $value];
+        Output::current()->line(sprintf('  %s  %-30s %s', self::ICONS[$status], $name, $value));
+    }
+
+    private function report(bool $inProject): void
+    {
+        Output::current()->data([
+            'in_project' => $inProject,
+            'healthy'    => !in_array('error', array_column($this->checks, 'status'), true),
+            'checks'     => $this->checks,
+        ]);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -99,16 +134,13 @@ class DoctorCommand extends BaseCommand
 
     private function check(string $label, string $value, bool $ok): void
     {
-        $icon = $ok ? "\033[32m✓\033[0m" : "\033[31m✗\033[0m";
-        printf("  %s  %-30s %s\n", $icon, $label, $value);
+        $this->row($label, $ok ? 'ok' : 'error', $value);
     }
 
     private function checkExtension(string $ext): void
     {
         $loaded = extension_loaded($ext);
-        $icon   = $loaded ? "\033[32m✓\033[0m" : "\033[31m✗\033[0m";
-        $value  = $loaded ? 'loaded' : 'missing';
-        printf("  %s  %-30s %s\n", $icon, "ext/{$ext}", $value);
+        $this->row("ext/{$ext}", $loaded ? 'ok' : 'error', $loaded ? 'loaded' : 'missing');
     }
 
     /**
@@ -132,26 +164,21 @@ class DoctorCommand extends BaseCommand
     private function checkFile(string $label, string $path): void
     {
         $exists = file_exists($path);
-        $icon   = $exists ? "\033[32m✓\033[0m" : "\033[31m✗\033[0m";
-        $value  = $exists ? 'found' : 'missing';
-        printf("  %s  %-30s %s\n", $icon, $label, $value);
+        $this->row($label, $exists ? 'ok' : 'error', $exists ? 'found' : 'missing');
     }
 
     private function checkDir(string $label, string $path): void
     {
         $exists = is_dir($path);
-        $icon   = $exists ? "\033[32m✓\033[0m" : "\033[31m✗\033[0m";
-        $value  = $exists ? 'found' : 'missing';
-        printf("  %s  %-30s %s\n", $icon, $label, $value);
+        $this->row($label, $exists ? 'ok' : 'error', $exists ? 'found' : 'missing');
     }
 
     private function checkComposer(): void
     {
         exec('composer --version 2>&1', $output, $code);
         $ok    = $code === 0;
-        $icon  = $ok ? "\033[32m✓\033[0m" : "\033[31m✗\033[0m";
-        $value = $ok ? trim(preg_replace('/^Composer version /', '', $output[0] ?? '')) : 'not found';
-        printf("  %s  %-30s %s\n", $icon, 'Composer', $value);
+        $value = $ok ? trim((string) preg_replace('/^Composer version /', '', $output[0] ?? '')) : 'not found';
+        $this->row('Composer', $ok ? 'ok' : 'error', $value);
     }
 
     private function checkCli(): void
@@ -165,10 +192,10 @@ class DoctorCommand extends BaseCommand
         }
         $latest = \LuanyCli\Support\UpdateChecker::newerThan((string) $version);
         if ($latest !== null) {
-            printf("  \033[33m!\033[0m  %-30s %s → %s available (luany self-update)\n", 'luany/cli', $version, $latest);
+            $this->row('luany/cli', 'update', "{$version} → {$latest} available (luany self-update)");
             return;
         }
-        printf("  \033[32m✓\033[0m  %-30s %s\n", 'luany/cli', $version);
+        $this->row('luany/cli', 'ok', (string) $version);
     }
 
     private function checkDatabase(string $base): void
@@ -176,12 +203,12 @@ class DoctorCommand extends BaseCommand
         try {
             $env = \LuanyCli\Support\EnvRepository::load($base);
         } catch (\LuanyCli\Support\EnvException $e) {
-            printf("  \033[31m✗\033[0m  %-30s %s\n", 'database connection', '.env exists but is not readable');
+            $this->row('database connection', 'error', '.env exists but is not readable');
             return;
         }
 
         if (!$env->hasFile() && !$env->has('DB_HOST') && !$env->has('DB_NAME') && !$env->has('DB_CONNECTION')) {
-            printf("  \033[31m✗\033[0m  %-30s %s\n", 'database connection', '.env not found and no DB_* environment variables');
+            $this->row('database connection', 'error', '.env not found and no DB_* environment variables');
             return;
         }
 
@@ -192,14 +219,14 @@ class DoctorCommand extends BaseCommand
         $driver  = \LuanyCli\Commands\MigrateBaseCommand::driver($env);
         $problem = \LuanyCli\Support\DriverCheck::problem($driver);
         if ($problem !== null) {
-            printf("  \033[31m✗\033[0m  %-30s %s\n", 'database driver', $problem);
+            $this->row('database driver', 'error', $problem);
             return;
         }
 
         try {
             $pdo    = \LuanyCli\Commands\MigrateBaseCommand::connect($env, $base);
             $driver = (string) $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME);
-            printf("  \033[32m✓\033[0m  %-30s %s\n", 'database connection', "ok ({$driver}){$source}");
+            $this->row('database connection', 'ok', "ok ({$driver}){$source}");
 
             try {
                 $pdo->query('SELECT 1 FROM _migrations LIMIT 1');
@@ -207,21 +234,17 @@ class DoctorCommand extends BaseCommand
             } catch (\PDOException) {
                 $exists = false;
             }
-            $icon   = $exists ? "\033[32m✓\033[0m" : "\033[33m⚠\033[0m";
-            $value  = $exists ? 'found' : 'not found — run: luany migrate';
-            printf("  %s  %-30s %s\n", $icon, '_migrations table', $value);
+            $this->row('_migrations table', $exists ? 'ok' : 'warning', $exists ? 'found' : 'not found — run: luany migrate');
 
         } catch (\PDOException $e) {
-            printf("  \033[31m✗\033[0m  %-30s %s\n", 'database connection', $e->getMessage());
+            $this->row('database connection', 'error', $e->getMessage());
         }
     }
 
     private function checkWritable(string $label, string $path): void
     {
-        $ok    = is_dir($path) && is_writable($path);
-        $icon  = $ok ? "\033[32m✓\033[0m" : "\033[31m✗\033[0m";
-        $value = $ok ? 'writable' : 'not writable';
-        printf("  %s  %-30s %s\n", $icon, $label, $value);
+        $ok = is_dir($path) && is_writable($path);
+        $this->row($label, $ok ? 'ok' : 'error', $ok ? 'writable' : 'not writable');
     }
 }
 

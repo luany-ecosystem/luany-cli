@@ -4,6 +4,7 @@ namespace LuanyCli\Commands;
 
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
+use LuanyCli\Output\CommandError;
 use LuanyCli\Support\EnvException;
 use LuanyCli\Support\EnvRepository;
 
@@ -44,11 +45,14 @@ abstract class MigrateBaseCommand extends BaseCommand
 
         $problem = \LuanyCli\Support\DriverCheck::problem($driver);
         if ($problem !== null) {
-            fwrite(STDERR, "\n  \033[31m✗\033[0m  {$problem}\n\n");
-            exit(1);
+            throw new CommandError('LUANY-DB-001', ['problem' => $problem]);
         }
 
-        $pdo = self::connect($env, Env::basePath());
+        try {
+            $pdo = self::connect($env, Env::basePath());
+        } catch (\PDOException $e) {
+            throw new CommandError('LUANY-DB-004', ['message' => $e->getMessage()]);
+        }
 
         // Seeders and migrations may use the project's models.
         self::bindModelConnection($pdo);
@@ -138,22 +142,19 @@ abstract class MigrateBaseCommand extends BaseCommand
      * Project environment, resolved like the application does: real
      * environment variables win over .env (Docker, CI, PaaS).
      *
-     * Exits with a clear message when .env exists but cannot be read, or
-     * when there is neither a .env file nor DB_* variables in the
-     * environment.
+     * Fails (CommandError) when .env exists but cannot be read, or when
+     * there is neither a .env file nor DB_* variables in the environment.
      */
     protected function env(): EnvRepository
     {
         try {
             $env = EnvRepository::load(Env::basePath());
         } catch (EnvException $e) {
-            fwrite(STDERR, "\n  \033[31m✗\033[0m  {$e->getMessage()}\n\n");
-            exit(1);
+            throw new CommandError('LUANY-DB-002', ['message' => $e->getMessage()]);
         }
 
         if (!$env->hasFile() && !$env->has('DB_HOST') && !$env->has('DB_NAME') && !$env->has('DB_CONNECTION')) {
-            fwrite(STDERR, "\n  \033[31m✗\033[0m  .env not found and no DB_* environment variables set. Run: luany key:generate\n\n");
-            exit(1);
+            throw new CommandError('LUANY-DB-003');
         }
 
         return $env;
@@ -182,6 +183,48 @@ abstract class MigrateBaseCommand extends BaseCommand
     protected function migrationPath(): string
     {
         return Env::basePath() . '/database/migrations';
+    }
+
+    /**
+     * Read-only view of the migrations, for --dry-run: the runner's own
+     * status() creates the _migrations table, which a dry run must not do.
+     *
+     * @return list<array{name: string, ran: bool, batch: int|null, order: int|null}>
+     *         ordered by file name; "order" is the position in which it ran
+     */
+    public static function migrationState(\PDO $pdo, string $path): array
+    {
+        $ran = [];
+        try {
+            $stmt = $pdo->query('SELECT migration, batch FROM _migrations ORDER BY id ASC');
+            foreach (($stmt !== false ? $stmt->fetchAll(\PDO::FETCH_ASSOC) : []) as $i => $row) {
+                $ran[(string) $row['migration']] = ['batch' => (int) $row['batch'], 'order' => $i];
+            }
+        } catch (\PDOException) {
+            // No _migrations table yet: nothing has run.
+        }
+
+        $files = glob(rtrim($path, '/') . '/*.php') ?: [];
+        sort($files);
+
+        return array_map(fn (string $file): array => [
+            'name'  => $name = basename($file, '.php'),
+            'ran'   => isset($ran[$name]),
+            'batch' => $ran[$name]['batch'] ?? null,
+            'order' => $ran[$name]['order'] ?? null,
+        ], $files);
+    }
+
+    /** Run a migration step, turning database errors into a CommandError. */
+    protected static function guard(callable $step): mixed
+    {
+        try {
+            return $step();
+        } catch (CommandError $e) {
+            throw $e;
+        } catch (\PDOException | \RuntimeException | \Error $e) {
+            throw new CommandError('LUANY-MIGRATE-015', ['message' => $e->getMessage()]);
+        }
     }
 }
 
