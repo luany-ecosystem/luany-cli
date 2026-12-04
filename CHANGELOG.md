@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.14.0] — 2026-12-04
 
 ### Added
 - **`luany compile`** (alias **`luany compilar`**) — Luany em Português, L4 (experimental): compiles the `.lphp` files in `app/`, `routes/`, `database/` and `config/` into the `.php` next to each one, using the project's `luany/lphp`. The generated `.php` is committed; in a git project it also installs the pre-commit hook that refuses an out-of-date, empty or missing one. `--check` (for CI) only verifies and fails when one is.
