@@ -89,6 +89,7 @@ return [
     'cmd.env:decrypt' => 'Decifrar .env.{env}.encrypted para um ficheiro normal',
     'cmd.env:edit' => 'Editar um ficheiro de ambiente cifrado no seu editor',
     'cmd.env:encrypt' => 'Cifrar o .env para .env.{env}.encrypted (pode ir para o git)',
+    'cmd.compile' => 'Compilar os ficheiros .lphp (PHP em português) para .php',
     'cmd.env:set' => 'Definir valores num ficheiro de ambiente cifrado (CHAVE=VALOR …)',
 
     'LUANY-CLI-009' => 'Utilização:',

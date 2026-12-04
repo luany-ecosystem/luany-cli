@@ -30,6 +30,7 @@
 const chokidar = require('chokidar');
 const { WebSocketServer } = require('ws');
 const path = require('path');
+const { execFile } = require('child_process');
 const {
     buildWatchPaths,
     createIgnored,
@@ -137,13 +138,41 @@ Object.keys(labels).forEach((event) => {
     watcher.on(event, (filePath) => {
         const relative = path.relative(projectRoot, filePath);
         process.stdout.write(`[LDE] ${labels[event]}: ${relative}\n`);
-        batcher.schedule(classify(event, filePath));
+        const action = classify(event, filePath);
+        if (action.action === 'compile') {
+            compileLphp(action.file, relative);
+            return;
+        }
+        batcher.schedule(action);
     });
 });
 
 watcher.on('error', (err) => {
     process.stderr.write(`[LDE] Watcher error: ${err.message}\n`);
 });
+
+// ── .lphp (PHP em português) ─────────────────────────────────────────────────
+
+/**
+ * Compile a saved .lphp into the .php next to it (vendor/bin/lphp). The
+ * .php change is what reloads the browser; a compile error is printed and
+ * the page is left as it was.
+ */
+function compileLphp(filePath, relative) {
+    const lphp = process.env.LDE_LPHP;
+    if (!lphp) {
+        process.stderr.write('[LDE] ✗ .lphp changed but luany/lphp is not installed (composer require luany/lphp)\n');
+        return;
+    }
+    execFile(process.env.LDE_PHP || 'php', [lphp, 'compile', path.dirname(filePath)], { cwd: projectRoot }, (error, stdout, stderr) => {
+        if (error) {
+            const reason = (stderr || error.message).trim().replace(/^✗\s*/, '');
+            process.stderr.write(`[LDE] ✗ ${relative}: ${reason}\n`);
+            return;
+        }
+        process.stdout.write(`[LDE] Compiled: ${relative}\n`);
+    });
+}
 
 // ── Clean shutdown ────────────────────────────────────────────────────────────
 
