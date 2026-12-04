@@ -175,4 +175,23 @@ class DatabaseJsonTest extends TestCase
         $this->assertSame(['b', 'c', 'a'], MigrateRollbackCommand::toRollBack($state, 5));
         $this->assertSame([], MigrateRollbackCommand::toRollBack([], null));
     }
+
+    public function test_help_explains_the_command_and_never_runs_it(): void
+    {
+        $this->json('migrate');
+        $this->assertSame(['_migrations', 'autores', 'livros'], $this->tables());
+
+        foreach (['migrate:fresh --force --help', 'migrate:rollback -h', 'db:seed --help', 'migrate --help'] as $args) {
+            $cmd = 'cd ' . escapeshellarg($this->project) . ' && LUANY_NO_UPDATE_CHECK=1 ' . escapeshellarg(PHP_BINARY) . ' '
+                . escapeshellarg(dirname(__DIR__, 2) . '/bin/luany') . ' ' . $args . ' 2>&1';
+            exec($cmd, $out, $code);
+            $this->assertSame(0, $code, implode("\n", $out));
+            $this->assertStringContainsString('luany ' . strtok($args, ' '), implode("\n", $out));
+            $out = [];
+        }
+
+        $this->assertSame(['_migrations', 'autores', 'livros'], $this->tables(), '--help must not touch the database');
+        $pdo = new \PDO('sqlite:' . $this->project . '/database/database.sqlite');
+        $this->assertSame(0, (int) $pdo->query('SELECT COUNT(*) FROM autores')->fetchColumn(), '--help must not seed');
+    }
 }

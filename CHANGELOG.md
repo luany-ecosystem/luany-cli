@@ -6,6 +6,12 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **`luany <command> --help` ran the command.** `luany migrate --help` applied the pending migrations, and `luany migrate:fresh --force --help` would have dropped every table. `--help` and `-h` now print the command's usage and description and exit without running anything, for every command.
+- `make:feature` / `criar:funcionalidade` forms showed no validation errors and lost what was typed: after a failed submit, the page came back empty and silent. The create and edit views now show each field's first error under the field (`.form-error`) and keep the typed values with `old()`; the edit form falls back to the record's value. With `luany/pt` the generated views use `sessao()` and `valorAnterior()`.
+
 ## [1.16.0] — 2026-12-04
 
 ### Added

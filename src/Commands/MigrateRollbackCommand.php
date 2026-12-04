@@ -21,18 +21,19 @@ class MigrateRollbackCommand extends MigrateBaseCommand implements StructuredCom
         return 'Rollback the last migration batch (--step=N: the last N migrations)';
     }
 
+    /** Shown by `luany migrate:rollback --help` (see Application). */
+    public function help(): string
+    {
+        return "\n  " . self::USAGE . "\n\n"
+            . "  Rolls back the last migration batch.\n\n"
+            . "  Options:\n"
+            . "    --step=N   Roll back the last N migrations instead (newest first, across batches)\n"
+            . "    --dry-run  Show what would be rolled back; nothing changes\n\n";
+    }
+
     /** @param array<int, string> $args */
     public function handle(array $args): void
     {
-        if (in_array('--help', $args, true) || in_array('-h', $args, true)) {
-            echo "\n  " . self::USAGE . "\n\n"
-                . "  Rolls back the last migration batch.\n\n"
-                . "  Options:\n"
-                . "    --step=N   Roll back the last N migrations instead (newest first, across batches)\n"
-                . "    --dry-run  Show what would be rolled back; nothing changes\n\n";
-            return;
-        }
-
         $step = self::parseStep($args);
         $out  = Output::current();
         $out->compact();

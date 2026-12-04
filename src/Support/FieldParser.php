@@ -284,7 +284,7 @@ class FieldParser
             return '                {{-- Add form fields here --}}';
         }
 
-        return implode("\n", array_map(fn ($f) => self::formField($f, null), $fields));
+        return self::ERRORS . "\n" . implode("\n", array_map(fn ($f) => self::formField($f, null), $fields));
     }
 
     /**
@@ -298,7 +298,18 @@ class FieldParser
             return '                {{-- Add form fields here --}}';
         }
 
-        return implode("\n", array_map(fn ($f) => self::formField($f, $item), $fields));
+        return self::ERRORS . "\n" . implode("\n", array_map(fn ($f) => self::formField($f, $item), $fields));
+    }
+
+    /** Validation errors flashed by validate() (field => messages). */
+    private const ERRORS = "                @php(\$errors = session('errors', []))";
+
+    /** The first error of a field, under its input. */
+    private static function errorLine(string $name): string
+    {
+        return "\n                    @if(!empty(\$errors['{$name}']))\n"
+            . "                        <p class=\"form-error\">{{ \$errors['{$name}'][0] }}</p>\n"
+            . "                    @endif";
     }
 
     /**
@@ -369,21 +380,25 @@ class FieldParser
         $label = self::label($name);
 
         if ($field['type'] === 'text') {
-            $value = $item === null ? '' : "{{ \${$item}->{$name} }}";
+            $value = $item === null ? "{{ old('{$name}') }}" : "{{ old('{$name}', \${$item}->{$name}) }}";
             $req   = $item === null && empty($field['nullable']) ? ' required' : '';
             return "                <div class=\"form-group\">\n"
                 . "                    <label for=\"{$name}\">{$label}</label>\n"
-                . "                    <textarea name=\"{$name}\" id=\"{$name}\" class=\"form-control\" placeholder=\"Enter {$label}\"{$req}>{$value}</textarea>\n"
+                . "                    <textarea name=\"{$name}\" id=\"{$name}\" class=\"form-control\" placeholder=\"Enter {$label}\"{$req}>{$value}</textarea>"
+                . self::errorLine($name) . "\n"
                 . "                </div>";
         }
 
         if ($field['type'] === 'boolean') {
-            $checked = $item === null ? '' : " {{ \${$item}->{$name} ? 'checked' : '' }}";
+            $checked = $item === null
+                ? " {{ old('{$name}') ? 'checked' : '' }}"
+                : " {{ old('{$name}', \${$item}->{$name}) ? 'checked' : '' }}";
             return "                <div class=\"form-group\">\n"
                 . "                    <div class=\"checkbox-group\">\n"
                 . "                        <input type=\"checkbox\" name=\"{$name}\" id=\"{$name}\" value=\"1\"{$checked}>\n"
                 . "                        <label for=\"{$name}\">{$label}</label>\n"
-                . "                    </div>\n"
+                . "                    </div>"
+                . self::errorLine($name) . "\n"
                 . "                </div>";
         }
 
@@ -396,18 +411,20 @@ class FieldParser
         // Create forms mark fields required; edit forms leave it to server validation.
         $required = $item === null && empty($field['nullable']) && !in_array($field['type'], ['date', 'datetime'], true) ? ' required' : '';
 
-        $value = '';
-        if ($item !== null) {
-            $value = ' value="' . match ($field['type']) {
-                'date'     => "{{ \${$item}->{$name}?->format('Y-m-d') }}",
-                'datetime' => "{{ \${$item}->{$name}?->format('Y-m-d\\TH:i') }}",
-                default    => "{{ \${$item}->{$name} }}",
-            } . '"';
-        }
+        // The value sent last (after a failed validation), else the item's.
+        $current = $item === null ? 'null' : match ($field['type']) {
+            'date'     => "\${$item}->{$name}?->format('Y-m-d')",
+            'datetime' => "\${$item}->{$name}?->format('Y-m-d\\TH:i')",
+            default    => "\${$item}->{$name}",
+        };
+        $value = $item === null
+            ? " value=\"{{ old('{$name}') }}\""
+            : " value=\"{{ old('{$name}', {$current}) }}\"";
 
         return "                <div class=\"form-group\">\n"
             . "                    <label for=\"{$name}\">{$label}</label>\n"
-            . "                    <input type=\"{$inputType}\"{$extra} name=\"{$name}\" id=\"{$name}\" class=\"form-control\" placeholder=\"Enter {$label}\"{$value}{$required}>\n"
+            . "                    <input type=\"{$inputType}\"{$extra} name=\"{$name}\" id=\"{$name}\" class=\"form-control\" placeholder=\"Enter {$label}\"{$value}{$required}>"
+            . self::errorLine($name) . "\n"
             . "                </div>";
     }
 

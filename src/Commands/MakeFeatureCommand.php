@@ -126,7 +126,10 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
         }
         if ($this->pt['views']) {
             foreach (['form_fields', 'edit_fields', 'show_fields'] as $key) {
-                $variables[$key] = Portuguese::viewFields($variables[$key]);
+                $variables[$key] = Portuguese::directives(Portuguese::viewFields($variables[$key]));
+                if ($this->pt['code']) {
+                    $variables[$key] = Portuguese::viewHelpers($variables[$key]);
+                }
             }
         }
 

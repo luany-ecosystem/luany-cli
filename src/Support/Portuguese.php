@@ -153,6 +153,12 @@ final class Portuguese
         ]);
     }
 
+    /** Helpers of the generated forms → luany/pt names (only with luany/pt installed). */
+    public static function viewHelpers(string $code): string
+    {
+        return strtr($code, ["session('errors'" => "sessao('errors'", "{{ old('" => "{{ valorAnterior('", "{{ old(" => "{{ valorAnterior("]);
+    }
+
     /** Texts of the generated form and detail fields. */
     public static function viewFields(string $code): string
     {

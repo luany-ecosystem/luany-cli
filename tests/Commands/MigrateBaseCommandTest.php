@@ -106,9 +106,7 @@ class MigrateBaseCommandTest extends TestCase
 
     public function test_rollback_help_mentions_step(): void
     {
-        ob_start();
-        (new MigrateRollbackCommand())->handle(['--help']);
-        $output = (string) ob_get_clean();
+        $output = (new MigrateRollbackCommand())->help();
 
         $this->assertStringContainsString('--step=N', $output);
         $this->assertStringContainsString('--step', (new MigrateRollbackCommand())->description());
