@@ -43,6 +43,7 @@ final class Portuguese
         'sobre'                => 'about',
         'atualizar'            => 'self-update',
         'compilar'             => 'compile',
+        'ia:contexto'          => 'ai:context',
     ];
 
     /** Portuguese field type => English field type (make:feature). */

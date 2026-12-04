@@ -83,6 +83,9 @@ return [
 
     'LUANY-DOCTOR-001' => 'Run inside a Luany project for a full health check.',
 
+    'LUANY-AI-001' => 'Written: :path',
+    'LUANY-AI-002' => 'AGENTS.md is up to date.',
+
     'kind.controller.created' => 'Controller created',
     'kind.model.created'      => 'Model created',
     'kind.middleware.created' => 'Middleware created',
