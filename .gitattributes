@@ -1,2 +1,4 @@
 *.php text eol=lf working-tree-encoding=UTF-8
 *.stub text eol=lf working-tree-encoding=UTF-8
+*.sh text eol=lf
+/e2e export-ignore
