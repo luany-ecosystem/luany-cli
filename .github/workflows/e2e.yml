@@ -1,0 +1,82 @@
+name: E2E
+
+# The end-to-end scenarios (e2e/): real installs from Packagist, a real HTTP
+# server and curl, on SQLite, MySQL and PostgreSQL. The CLI under test is this
+# checkout; every other package is the released one — so the nightly run also
+# catches a release of another package that breaks a project.
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["src/**", "stubs/**", "resources/**", "bin/**", "e2e/**", "composer.*", ".github/workflows/e2e.yml"]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Scenarios 01–06
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: e2e-root
+          MYSQL_DATABASE: luany_e2e
+          MYSQL_USER: luany
+          MYSQL_PASSWORD: e2e-pass
+        ports: ["3319:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h127.0.0.1 -uroot -pe2e-root --silent"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: luany
+          POSTGRES_PASSWORD: e2e-pass
+          POSTGRES_DB: luany_e2e
+        ports: ["5439:5432"]
+        options: >-
+          --health-cmd "pg_isready -U luany"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo, pdo_sqlite, pdo_mysql, pdo_pgsql, mbstring, openssl, sodium, json
+          tools: composer
+          coverage: none
+
+      - name: Install the CLI from this checkout
+        run: |
+          composer install --no-interaction --prefer-dist --no-dev
+          mkdir -p "$HOME/.local/bin"
+          printf '#!/bin/sh\nexec php "%s/bin/luany" "$@"\n' "$GITHUB_WORKSPACE" > "$HOME/.local/bin/luany"
+          chmod +x "$HOME/.local/bin/luany"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          sudo apt-get install -y -qq psmisc >/dev/null
+
+      - name: Prepare the projects (Packagist)
+        run: bash e2e/prepare.sh "$RUNNER_TEMP/e2e"
+
+      - name: Run the scenarios
+        env:
+          E2E_DB: mysql pgsql
+        run: bash e2e/run-all.sh "$RUNNER_TEMP/e2e"
+
+      - name: Server logs
+        if: failure()
+        run: tail -n 50 /tmp/e2e-server-*.log || true
