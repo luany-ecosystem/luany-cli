@@ -1,24 +1,35 @@
 #!/usr/bin/env bash
-# Scenario 6 — a real database server (MySQL / PostgreSQL in our own
-# containers luany-e2e-*): copies the blog (01) and the starter (04), points
-# them at the server and runs those scenarios again, plus migrations.
+# Scenario 6 — a real database server (MySQL / PostgreSQL: local containers
+# or CI services): copies the blog (01), the loja (03) and the starter (04),
+# points them at the server and runs those scenarios again, plus migrations.
 # Usage: 06-db.sh <mysql|pgsql> <blog dir> <starter dir> <loja dir> <work dir>
-# Containers: see e2e/README.md (luany-e2e-mysql :3319, luany-e2e-pgsql :5439).
+# Servers: see e2e/README.md (luany-e2e-mysql :3319, luany-e2e-pgsql :5439).
 . "$(dirname "$0")/lib.sh"
 DRIVER=$1; BLOG=$2; STARTER=$3; LOJA=$4; WORK=$5
 HERE=$(cd "$(dirname "$0")" && pwd)
 case "$DRIVER" in
-    mysql) PORT_DB=3319; CONTAINER=luany-e2e-mysql ;;
-    pgsql) PORT_DB=5439; CONTAINER=luany-e2e-pgsql ;;
+    mysql) PORT_DB=3319 ;;
+    pgsql) PORT_DB=5439 ;;
     *) echo "driver: mysql | pgsql"; exit 2 ;;
 esac
 
+# SQL on the server through PDO (works with local containers and CI services):
+# sql <database|""> <statement…> — prints the first column of a query.
+sql() {
+    php -r '
+        [$_, $driver, $port, $db] = $argv; $stmts = array_slice($argv, 4);
+        [$user, $pass] = $driver === "mysql" ? ["root", "e2e-root"] : ["luany", "e2e-pass"];
+        $db = $db !== "" ? $db : ($driver === "mysql" ? "mysql" : "postgres");
+        $pdo = new PDO("$driver:host=127.0.0.1;port=$port;dbname=$db", $user, $pass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        foreach ($stmts as $s) { $q = $pdo->query($s); if ($q->columnCount() > 0) { foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $v) echo $v, "\n"; } }
+    ' "$DRIVER" "$PORT_DB" "$@"
+}
 # Fresh database <name> on the server.
 fresh_db() {
     if [ "$DRIVER" = mysql ]; then
-        docker exec "$CONTAINER" mysql -uroot -pe2e-root -e "DROP DATABASE IF EXISTS $1; CREATE DATABASE $1 CHARACTER SET utf8mb4; GRANT ALL ON $1.* TO 'luany'@'%';" 2>/dev/null
+        sql "" "DROP DATABASE IF EXISTS $1" "CREATE DATABASE $1 CHARACTER SET utf8mb4" "GRANT ALL ON $1.* TO 'luany'@'%'"
     else
-        docker exec "$CONTAINER" psql -q -U luany -d postgres -c "DROP DATABASE IF EXISTS $1;" -c "CREATE DATABASE $1;" >/dev/null 2>&1
+        sql "" "DROP DATABASE IF EXISTS $1" "CREATE DATABASE $1"
     fi
 }
 # Point a project's .env at the server (test credentials of our own container).
@@ -28,9 +39,9 @@ use_db() {
 }
 tables() {
     if [ "$DRIVER" = mysql ]; then
-        docker exec "$CONTAINER" mysql -uluany -pe2e-pass -N -e "SHOW TABLES" "$1" 2>/dev/null | sort | tr '\n' ' '
+        sql "$1" "SHOW TABLES" | sort | tr '\n' ' '
     else
-        docker exec "$CONTAINER" psql -U luany -d "$1" -Atc "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY 1" | tr '\n' ' '
+        sql "$1" "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY 1" | tr '\n' ' '
     fi
 }
 

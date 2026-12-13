@@ -1,6 +1,6 @@
 # Testes ponta a ponta do Luany
 
-Cobrem o ecossistema inteiro (CLI, esqueleto, framework, starter, `luany/pt`, `luany/lphp`). Correm-se antes de um release; não fazem parte do pacote (`export-ignore`) nem do PHPUnit.
+Cobrem o ecossistema inteiro (CLI, esqueleto, framework, starter, `luany/pt`, `luany/lphp`). Correm no GitHub (workflow E2E) e à mão antes de um release; não fazem parte do pacote (`export-ignore`) nem do PHPUnit.
 
 Instalações reais (Packagist), servidor HTTP real (`luany serve`) e `curl`. Cada script imprime ✓/✗ e termina com código ≠ 0 se algo falhar.
 
@@ -16,23 +16,19 @@ Instalações reais (Packagist), servidor HTTP real (`luany serve`) e `curl`. Ca
 ## Correr
 
 ```bash
-bash e2e/01-blog.sh ~/luany-e2e/blog
-bash e2e/06-db.sh pgsql ~/luany-e2e/blog ~/luany-e2e/starter ~/luany-e2e/loja ~/luany-e2e/db
+bash e2e/prepare.sh ~/luany-e2e                          # blog, loja e starter, a partir do Packagist
+bash e2e/run-all.sh ~/luany-e2e                          # 01–05
+E2E_DB="mysql pgsql" bash e2e/run-all.sh ~/luany-e2e     # e o 06 (precisa dos servidores abaixo)
+bash e2e/04-starter.sh ~/luany-e2e/starter               # um cenário só
 ```
 
-Precisam de `luany` no PATH, `curl`, `fuser` (psmisc), `git` e, para o 06, Docker.
+Precisam de `luany` no PATH, `curl`, `fuser` (psmisc), `git` e o PHP com `pdo_sqlite`, `pdo_mysql`, `pdo_pgsql` e `sodium`.
 
-## Preparar
+No GitHub, o workflow **E2E** (`.github/workflows/e2e.yml`) corre tudo todas as noites, em cada push para a `main` e nos PRs que mexem na CLI. Usa a CLI do próprio checkout e as versões publicadas de todos os outros pacotes, por isso apanha também um release de outro pacote que estrague um projeto.
 
-```bash
-mkdir -p ~/luany-e2e && cd ~/luany-e2e
-luany new blog && (cd blog && luany make:feature Post title:string body:text published:boolean && luany migrate)
-luany novo loja   # .env: LUANY_SYNTAX=pt, LUANY_DEV_LANGUAGE=pt, APP_LOCALE=pt_AO; composer require luany/pt
-                  # luany criar:funcionalidade Produto nome:texto preco:decimal descricao:texto_longo? ativo:booleano; luany migrar
-composer create-project luany/starter starter
-```
+## Bases de dados (só para o 06)
 
-## Bases de dados (contentores só para estes testes)
+No GitHub são serviços do workflow. Localmente, contentores próprios:
 
 ```bash
 docker run -d --name luany-e2e-mysql -p 127.0.0.1:3319:3306 -e MYSQL_ROOT_PASSWORD=e2e-root \
@@ -42,4 +38,4 @@ docker run -d --name luany-e2e-pgsql -p 127.0.0.1:5439:5432 -e POSTGRES_USER=lua
 # no fim: docker rm -f luany-e2e-mysql luany-e2e-pgsql
 ```
 
-O PHP precisa de `pdo_mysql` e `pdo_pgsql` (`sudo apt install php8.3-mysql php8.3-pgsql`).
+No Ubuntu: `sudo apt install php8.3-mysql php8.3-pgsql psmisc`.
