@@ -66,6 +66,7 @@ luany <command> [arguments]
 | Command                                      | Description                                                               |
 | -------------------------------------------- | ------------------------------------------------------------------------- |
 | `serve`                                      | Start the built-in PHP development server                                 |
+| `serve --worker`                             | FrankenPHP worker mode: the app stays in memory, reloads on save          |
 | `dev`                                        | Start the Luany Dev Engine (LDE) with live reload                         |
 | `make:controller <Name>`                     | Scaffold a new controller                                                 |
 | `make:model <Name>`                          | Scaffold a new model                                                      |

@@ -66,4 +66,55 @@ class ServeCommandTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         (new ServeCommand())->handle(['localhost', $port]);
     }
+
+    public function test_worker_command_runs_frankenphp_php_server(): void
+    {
+        $this->assertSame(
+            "'/usr/local/bin/frankenphp' php-server --listen '127.0.0.1:8000' --root public --worker public/index.php --watch",
+            ServeCommand::buildWorkerCommand('/usr/local/bin/frankenphp', '127.0.0.1', 8000)
+        );
+    }
+
+    public function test_frankenphp_is_found_through_frankenphp_binary_or_path(): void
+    {
+        $dir = sys_get_temp_dir() . '/luany_fp_' . uniqid();
+        mkdir($dir);
+        file_put_contents($dir . '/frankenphp', "#!/bin/sh\n");
+        chmod($dir . '/frankenphp', 0755);
+        $path = (string) getenv('PATH');
+
+        try {
+            putenv('FRANKENPHP_BINARY');
+            putenv('PATH=' . $dir);
+            $this->assertSame($dir . '/frankenphp', ServeCommand::frankenphp());
+
+            putenv('PATH=/nonexistent');
+            $this->assertNull(ServeCommand::frankenphp());
+
+            putenv('FRANKENPHP_BINARY=' . $dir . '/frankenphp');
+            $this->assertSame($dir . '/frankenphp', ServeCommand::frankenphp());
+        } finally {
+            putenv('PATH=' . $path);
+            putenv('FRANKENPHP_BINARY');
+            unlink($dir . '/frankenphp');
+            rmdir($dir);
+        }
+    }
+
+    public function test_worker_mode_without_frankenphp_explains_how_to_get_it(): void
+    {
+        $path = (string) getenv('PATH');
+        putenv('FRANKENPHP_BINARY');
+        putenv('PATH=/nonexistent');
+        try {
+            ob_start();
+            $code = ServeCommand::serveWorker('127.0.0.1', 8000, sys_get_temp_dir());
+            $out = (string) ob_get_clean();
+        } finally {
+            putenv('PATH=' . $path);
+        }
+
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('frankenphp.dev/install.sh', $out);
+    }
 }

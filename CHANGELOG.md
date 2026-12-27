@@ -6,6 +6,16 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- **`luany serve --worker`**: the development server in FrankenPHP worker mode, as in production with luany/framework 1.16.
+  - The app boots once and stays in memory; FrankenPHP restarts the workers when a `.php` or `.env` file changes, so saving a file is enough.
+  - It runs `frankenphp php-server --worker public/index.php --watch`.
+  - It needs the `frankenphp` binary on `PATH` or in `FRANKENPHP_BINARY`, and explains how to install it when missing.
+  - It warns when `public/index.php` has no worker branch.
+  - Without `--worker`, `luany serve` is unchanged.
+
 ## [1.17.0] — 2026-12-27
 
 ### Added
