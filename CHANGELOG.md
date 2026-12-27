@@ -6,6 +6,20 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- **`luany optimize`** (`otimizar`): writes the production caches to `storage/cache/` in one step. Run it on every deploy; with luany/framework 1.15 the `/json` route of the default skeleton serves about 3.4× more requests per second than 1.14 without caches (luany-ecosystem/luany-benchmarks).
+  - `env.php`: the parsed `.env`, mode 0600. Run the command as the user that serves the app.
+  - `config.php`: every `config/*.php` merged. Closures in config are refused, and the key is named.
+  - `routes.php`: same as `route:cache`.
+  - `preload.php`: the classes a request loads, for `opcache.preload`. Optional. The command prints the php.ini lines; PHP must restart after each deploy.
+  - `storage/cache/.gitignore` is created or completed so the four files stay out of git, even in projects whose `.gitignore` predates `optimize`.
+  - Old caches are removed first, so a stale cache never feeds the new one.
+  - With an encrypted environment and no `.env`, the env and config caches are skipped, because they would hold the secrets decrypted. `--allow-decrypted` writes them anyway. The routes and preload caches are always written.
+  - Needs luany/framework 1.15 or later and says so on older versions.
+- **`luany optimize:clear`** (`otimizar:limpar`): deletes the four files, so the app reads `.env`, `config/` and `routes/` again.
+
 ## [1.16.1] — 2026-12-04
 
 ### Fixed

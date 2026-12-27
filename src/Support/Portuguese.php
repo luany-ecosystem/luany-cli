@@ -32,6 +32,8 @@ final class Portuguese
         'rota:listar'          => 'route:list',
         'rota:cache'           => 'route:cache',
         'rota:limpar'          => 'route:clear',
+        'otimizar'             => 'optimize',
+        'otimizar:limpar'      => 'optimize:clear',
         'vista:verificar'      => 'view:check',
         'chave:gerar'          => 'key:generate',
         'cache:limpar'         => 'cache:clear',

@@ -83,6 +83,8 @@ luany <command> [arguments]
 | `route:list`                                 | Display all registered routes in a table                                  |
 | `route:cache`                                | Cache the route table for production (`storage/cache/routes.php`)        |
 | `route:clear`                                | Delete the route cache                                                    |
+| `optimize [--allow-decrypted]`               | Production caches: env, config, routes and an opcache preload list        |
+| `optimize:clear`                             | Delete the caches written by `optimize`                                   |
 | `self-update`                                | Update the global CLI to the latest version                               |
 | `key:generate`                               | Generate and set APP_KEY in .env                                          |
 | `env:encrypt`                                | Encrypt `.env` into `.env.{env}.encrypted` (safe to commit)               |
