@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.18.0] — 2026-12-27
 
 ### Added
 - **`luany serve --worker`**: the development server in FrankenPHP worker mode, as in production with luany/framework 1.16.
