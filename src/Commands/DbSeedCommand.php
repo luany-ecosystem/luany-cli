@@ -2,6 +2,7 @@
 
 namespace LuanyCli\Commands;
 
+use LuanyCli\Support\PageCache;
 use Luany\Database\Seeder\SeederRunner;
 use LuanyCli\Env;
 use LuanyCli\Output\CommandError;
@@ -44,6 +45,7 @@ class DbSeedCommand extends MigrateBaseCommand implements StructuredCommand
         }
 
         $out->data(['seeders' => self::seed($this->pdo(), $path, $class)]);
+        PageCache::forget(Env::basePath()); // the seeders wrote outside the app
         $out->line();
         $out->say('LUANY-SEED-003');
         $out->line();

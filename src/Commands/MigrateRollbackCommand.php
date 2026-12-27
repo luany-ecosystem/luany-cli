@@ -2,6 +2,8 @@
 
 namespace LuanyCli\Commands;
 
+use LuanyCli\Env;
+use LuanyCli\Support\PageCache;
 use Luany\Database\Migration\MigrationRunner;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
@@ -74,6 +76,7 @@ class MigrateRollbackCommand extends MigrateBaseCommand implements StructuredCom
 
         $out->data(['migrations' => $done, 'count' => $count]);
         if ($count > 0) {
+            PageCache::forget(Env::basePath());
             $out->line();
             $out->say('LUANY-MIGRATE-008', ['count' => $count]);
         }

@@ -82,6 +82,20 @@ PHP);
         $this->assertStringContainsString('opcache.preload', $out);
     }
 
+    public function test_a_deploy_forgets_cached_pages(): void
+    {
+        [, $out] = $this->optimize();
+        $this->assertStringNotContainsString('Cached pages', $out, 'no page cache yet: nothing to say');
+
+        mkdir($this->base . '/storage/cache/pages', 0755, true);
+        file_put_contents($this->base . '/storage/cache/pages/epoch', 'previous-release');
+        [$code, $out] = $this->optimize();
+
+        $this->assertSame(0, $code, $out);
+        $this->assertNotSame('previous-release', file_get_contents($this->base . '/storage/cache/pages/epoch'));
+        $this->assertStringContainsString('Cached pages forgotten', $out);
+    }
+
     public function test_caches_are_kept_out_of_git(): void
     {
         file_put_contents($this->base . '/storage/cache/.gitignore', "/custom");

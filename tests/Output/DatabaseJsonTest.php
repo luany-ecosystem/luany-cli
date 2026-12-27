@@ -63,6 +63,34 @@ class DatabaseJsonTest extends TestCase
         return $data;
     }
 
+    public function test_commands_that_change_the_database_forget_cached_pages(): void
+    {
+        $epoch = $this->project . '/storage/cache/pages/epoch';
+        mkdir(dirname($epoch), 0777, true);
+        $last = 'initial';
+        file_put_contents($epoch, $last);
+        $changed = function () use ($epoch, &$last): bool {
+            $now = (string) file_get_contents($epoch);
+            $changed = $now !== $last;
+            $last = $now;
+            return $changed;
+        };
+
+        $this->json('migrate --dry-run');
+        $this->assertFalse($changed(), 'a dry run changes nothing');
+        $this->json('migrate');
+        $this->assertTrue($changed(), 'migrate');
+        $this->json('migrate');
+        $this->assertFalse($changed(), 'nothing to migrate');
+        $this->json('db:seed');
+        $this->assertTrue($changed(), 'db:seed');
+        $this->json('migrate:rollback --step=1');
+        $this->assertTrue($changed(), 'migrate:rollback');
+        $this->json('migrate:fresh --force --seed');
+        $this->assertTrue($changed(), 'migrate:fresh');
+        $this->assertSame(16, strlen($last));
+    }
+
     private function tables(): array
     {
         $pdo = new \PDO('sqlite:' . $this->project . '/database/database.sqlite');
