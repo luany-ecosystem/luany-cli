@@ -78,7 +78,7 @@ class ServeCommand extends BaseCommand
 
         echo "\n  \033[32m✓\033[0m  Luany worker server started (FrankenPHP)\n";
         echo "  \033[36m→\033[0m  http://{$host}:{$port}\n";
-        echo "  The app stays in memory; workers restart when a .php or .env file changes.\n";
+        echo "  The app stays in memory; workers restart when app code, config, routes or .env change.\n";
         echo "  Press Ctrl+C to stop.\n\n";
 
         $previous = getcwd();
@@ -91,16 +91,36 @@ class ServeCommand extends BaseCommand
         return $code;
     }
 
+    /**
+     * What restarts the workers. Only the app's own code, never storage/: FrankenPHP's
+     * default (every .php file) also matched the templates Luany compiles into
+     * storage/cache/views, so each first render of a view restarted every worker.
+     * Views need no restart: LTE recompiles a template when its source changes.
+     */
+    public const WORKER_WATCH = [
+        './app/**/*.php',
+        './bootstrap/**/*.php',
+        './config/**/*.php',
+        './routes/**/*.php',
+        './lang/**/*.php',
+        './.env',
+        './composer.lock',
+    ];
+
     public static function buildWorkerCommand(string $binary, string $host, int $port): string
     {
-        return implode(' ', [
+        $parts = [
             escapeshellarg($binary),
             'php-server',
             '--listen', escapeshellarg("{$host}:{$port}"),
             '--root', 'public',
             '--worker', 'public/index.php',
-            '--watch',
-        ]);
+        ];
+        foreach (self::WORKER_WATCH as $pattern) {
+            $parts[] = escapeshellarg('--watch=' . $pattern);
+        }
+
+        return implode(' ', $parts);
     }
 
     /** FRANKENPHP_BINARY, or frankenphp on PATH. */

@@ -12,6 +12,7 @@ Instalações reais (Packagist), servidor HTTP real (`luany serve`) e `curl`. Ca
 | `04-starter.sh <projeto>` | `luany/starter`: registo, verificação do email, entrar/sair, recuperação da palavra-passe, limite de tentativas |
 | `05-lphp.sh <starter> <cópia>` | L4: `.lphp` no starter, compilação, linhas, `--check`, hook de pre-commit, erros, HTTP |
 | `06-db.sh <mysql\|pgsql> <blog> <starter> <loja> <pasta>` | 01, 03 e 04 outra vez sobre MySQL / PostgreSQL, mais migrações |
+| `07-worker.sh <starter>` | Modo worker (FrankenPHP): dois membros e visitantes alternados e em simultâneo; ninguém vê a sessão, o nome, o input antigo ou a mensagem flash de outro; emails pós-resposta saem logo |
 
 ## Correr
 
@@ -20,11 +21,14 @@ bash e2e/prepare.sh ~/luany-e2e                          # blog, loja e starter,
 bash e2e/run-all.sh ~/luany-e2e                          # 01–05
 E2E_DB="mysql pgsql" bash e2e/run-all.sh ~/luany-e2e     # e o 06 (precisa dos servidores abaixo)
 bash e2e/04-starter.sh ~/luany-e2e/starter               # um cenário só
+E2E_WORKER=1 bash e2e/run-all.sh ~/luany-e2e             # todos com `luany serve --worker` (precisa do frankenphp)
 ```
 
 Precisam de `luany` no PATH, `curl`, `fuser` (psmisc), `git` e o PHP com `pdo_sqlite`, `pdo_mysql`, `pdo_pgsql` e `sodium`.
 
-No GitHub, o workflow **E2E** (`.github/workflows/e2e.yml`) corre tudo todas as noites, em cada push para a `main` e nos PRs que mexem na CLI. Usa a CLI do próprio checkout e as versões publicadas de todos os outros pacotes, por isso apanha também um release de outro pacote que estrague um projeto.
+Com `E2E_WORKER=1`, cada servidor arranca com `luany serve --worker`: a aplicação fica em memória e serve todos os pedidos, por isso uma fuga de estado entre visitantes faz falhar os cenários. O 07 corre sempre em modo worker e é saltado sem o binário `frankenphp` (`curl https://frankenphp.dev/install.sh | sh`, ou `FRANKENPHP_BINARY`).
+
+No GitHub, o workflow **E2E** (`.github/workflows/e2e.yml`) corre tudo todas as noites (num segundo job, outra vez em modo worker), em cada push para a `main` e nos PRs que mexem na CLI. Usa a CLI do próprio checkout e as versões publicadas de todos os outros pacotes, por isso apanha também um release de outro pacote que estrague um projeto.
 
 ## Bases de dados (só para o 06)
 

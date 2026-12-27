@@ -6,6 +6,22 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **`luany serve --worker` restarted every worker on each new page.**
+  - FrankenPHP's default `--watch` matches every `.php` file, including the templates Luany compiles into `storage/cache/views`, so the first render of each view rebooted all workers.
+  - It now watches only `app/`, `bootstrap/`, `config/`, `routes/`, `lang/`, `.env` and `composer.lock`.
+  - Template changes still show up at once: LTE recompiles a view when its source changes.
+
+### Added
+- **E2E in worker mode.**
+  - `E2E_WORKER=1` runs every scenario with `luany serve --worker`.
+  - The nightly workflow has a second job doing exactly that.
+  - New scenario `07-worker.sh` covers two members and guests, alternating and concurrent (400 requests, 8 at a time): nobody sees another visitor's dashboard, old input or error, and after-response emails go out while the worker keeps running.
+  - The scenario also fails if the workers restart, since a restart would hide a leak.
+  - Mutation-checked: with `auth` as a plain singleton, or without the after-response flush, 07 fails.
+
 ## [1.18.0] — 2026-12-27
 
 ### Added
