@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   e2e:
-    name: Scenarios 01–06
+    name: Scenarios 01–07
     runs-on: ubuntu-latest
     timeout-minutes: 40
 
@@ -75,6 +75,52 @@ jobs:
       - name: Run the scenarios
         env:
           E2E_DB: mysql pgsql
+        run: bash e2e/run-all.sh "$RUNNER_TEMP/e2e"
+
+      - name: Server logs
+        if: failure()
+        run: tail -n 50 /tmp/e2e-server-*.log || true
+
+  worker:
+    name: Worker mode (FrankenPHP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The same scenarios with `luany serve --worker`: one app in memory serves every
+    # request, so a state leak between visitors (Kernel::reset) fails here. Plus 07.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo, pdo_sqlite, mbstring, openssl, sodium, json
+          tools: composer
+          coverage: none
+
+      - name: Install FrankenPHP
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o "$HOME/.local/bin/frankenphp" \
+            "https://github.com/php/frankenphp/releases/latest/download/frankenphp-linux-x86_64"
+          chmod +x "$HOME/.local/bin/frankenphp"
+          "$HOME/.local/bin/frankenphp" version
+
+      - name: Install the CLI from this checkout
+        run: |
+          composer install --no-interaction --prefer-dist --no-dev
+          printf '#!/bin/sh\nexec php "%s/bin/luany" "$@"\n' "$GITHUB_WORKSPACE" > "$HOME/.local/bin/luany"
+          chmod +x "$HOME/.local/bin/luany"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          sudo apt-get install -y -qq psmisc >/dev/null
+
+      - name: Prepare the projects (Packagist)
+        run: bash e2e/prepare.sh "$RUNNER_TEMP/e2e"
+
+      - name: Run the scenarios in worker mode
+        env:
+          E2E_WORKER: "1"
         run: bash e2e/run-all.sh "$RUNNER_TEMP/e2e"
 
       - name: Server logs

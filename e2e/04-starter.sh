@@ -12,6 +12,13 @@ EMAIL="ana.$RANDOM@exemplo.ao"; PASS="segredo-123"; NEW_PASS="nova-senha-456"
 mail_link() {
     cat storage/logs/*.log 2>/dev/null | grep -oP "https?://[^ )\"]*$1\?[^ )\"]*" | tail -1 | sed 's#^https\?://[^/]*##'
 }
+# new_mail_link <path> <previous link>: waits (up to 2 s) for a link other than the previous
+# one; emails may be written after the response (AfterResponse, worker mode)
+new_mail_link() {
+    local link
+    for _ in $(seq 1 20); do link=$(mail_link "$1"); [ -n "$link" ] && [ "$link" != "$2" ] && break; sleep 0.1; done
+    printf '%s' "$link"
+}
 # value of a cookie in the jar
 cookie() { awk -v n="$1" '$6 == n { print $7 }' "$JAR" | tail -1; }
 
@@ -25,6 +32,7 @@ req GET /;        expect_status 200 "início"; expect_body 'lang="pt-AO"' "html 
 req GET /painel;  expect_status 302 "painel without a session"; expect_location /entrar "→ entrar"
 
 section "Register"
+OLD_VERIFY=$(mail_link /email/verificar); OLD_RESET=$(mail_link /redefinir-palavra-passe)
 req GET /registo; T=$(token)
 req POST /registo --data-urlencode "_token=$T" -d nome= --data-urlencode "email=nao-e-email" -d password=curta -d password_confirmation=outra
 expect_location /registo "invalid → back to registo"
@@ -40,7 +48,7 @@ req GET /painel;  expect_location /email/verificar-aviso "unverified → verific
 req GET /email/verificar-aviso; expect_status 200 "verificar-aviso page"
 
 section "Email verification"
-LINK=$(mail_link /email/verificar)
+LINK=$(new_mail_link /email/verificar "$OLD_VERIFY")
 [ -n "$LINK" ] && ok "verification email in storage/logs" || fail "no verification link in the log"
 BAD=$(printf '%s' "$LINK" | sed 's/signature=0/signature=X/; t; s/signature=./signature=0/')
 [ "$BAD" != "$LINK" ] || fail "could not tamper the link"
@@ -81,7 +89,7 @@ req POST /recuperar-palavra-passe --data-urlencode "_token=$T" -d email=ninguem@
 expect_location /recuperar-palavra-passe "unknown email: same answer"
 req GET /recuperar-palavra-passe; expect_body "Se o email estiver registado" "no account enumeration"; T=$(token)
 req POST /recuperar-palavra-passe --data-urlencode "_token=$T" --data-urlencode "email=$EMAIL"
-LINK=$(mail_link /redefinir-palavra-passe)
+LINK=$(new_mail_link /redefinir-palavra-passe "$OLD_RESET")
 [ -n "$LINK" ] && ok "reset email in storage/logs" || fail "no reset link in the log"
 req GET "$LINK"; expect_status 200 "redefinir page"; T=$(token)
 RTOKEN=$(printf '%s' "$BODY" | grep -oP 'name="token"[^>]*value="\K[^"]+|value="\K[^"]+(?="[^>]*name="token")' | head -1)

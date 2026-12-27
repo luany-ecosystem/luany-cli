@@ -69,10 +69,28 @@ class ServeCommandTest extends TestCase
 
     public function test_worker_command_runs_frankenphp_php_server(): void
     {
-        $this->assertSame(
-            "'/usr/local/bin/frankenphp' php-server --listen '127.0.0.1:8000' --root public --worker public/index.php --watch",
-            ServeCommand::buildWorkerCommand('/usr/local/bin/frankenphp', '127.0.0.1', 8000)
+        $command = ServeCommand::buildWorkerCommand('/usr/local/bin/frankenphp', '127.0.0.1', 8000);
+
+        $this->assertStringStartsWith(
+            "'/usr/local/bin/frankenphp' php-server --listen '127.0.0.1:8000' --root public --worker public/index.php ",
+            $command
         );
+        $this->assertStringContainsString("'--watch=./app/**/*.php'", $command);
+        $this->assertStringContainsString("'--watch=./.env'", $command);
+    }
+
+    public function test_worker_mode_never_watches_storage(): void
+    {
+        // FrankenPHP's default --watch (every .php file) matched the compiled views in
+        // storage/cache/views: every first render of a template restarted all workers.
+        $command = ServeCommand::buildWorkerCommand('frankenphp', '127.0.0.1', 8000);
+
+        $this->assertStringNotContainsString("'--watch' ", $command . ' ');
+        $this->assertStringNotContainsString('storage', $command);
+        foreach (ServeCommand::WORKER_WATCH as $pattern) {
+            $this->assertStringStartsNotWith('./storage', $pattern);
+            $this->assertNotSame('./**/*.php', $pattern);
+        }
     }
 
     public function test_frankenphp_is_found_through_frankenphp_binary_or_path(): void
