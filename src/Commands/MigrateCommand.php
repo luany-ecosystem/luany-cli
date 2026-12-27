@@ -2,6 +2,8 @@
 
 namespace LuanyCli\Commands;
 
+use LuanyCli\Env;
+use LuanyCli\Support\PageCache;
 use Luany\Database\Migration\MigrationRunner;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
@@ -56,6 +58,7 @@ class MigrateCommand extends MigrateBaseCommand implements StructuredCommand
 
         $out->data(['migrations' => $ran, 'count' => $count]);
         if ($count > 0) {
+            PageCache::forget(Env::basePath()); // stored pages may show the old schema or data
             $out->line();
             $out->say('LUANY-MIGRATE-004', ['count' => $count]);
         }

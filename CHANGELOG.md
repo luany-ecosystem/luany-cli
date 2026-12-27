@@ -6,6 +6,18 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+Works with luany/framework 1.17's automatic page cache.
+
+### Added
+- **Commands that change data or code forget cached pages.**
+  - `migrate`, `migrate:rollback`, `migrate:fresh` and `db:seed` write to the database without going through the application, so its stored pages could not know.
+  - `optimize` runs on every deploy, when templates and code change.
+  - `cache:clear` now also forgets cached pages.
+  - They write a new token to the page cache's `epoch` file (`storage/cache/pages`, or `PAGE_CACHE_PATH`), and every running process stops serving the old pages at once.
+  - Nothing happens in projects where the page cache never ran, or on a dry run.
+
 ## [1.18.1] — 2026-12-27
 
 ### Fixed

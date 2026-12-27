@@ -2,6 +2,7 @@
 
 namespace LuanyCli\Commands;
 
+use LuanyCli\Support\PageCache;
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
 
@@ -73,6 +74,11 @@ class OptimizeCommand extends BaseCommand
 
         echo "\n";
         $failed = false;
+
+        // A deploy changes code and templates: pages stored by the old release must go.
+        if (PageCache::forget($base)) {
+            echo "  \033[32m✓\033[0m  Cached pages forgotten (new page cache epoch)\n";
+        }
 
         // env.php holds secrets: keep every cache out of git, even in projects
         // whose .gitignore predates optimize.

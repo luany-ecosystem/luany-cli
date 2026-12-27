@@ -42,6 +42,16 @@ class CacheClearCommandTest extends TestCase
         $this->assertTrue(true);
     }
 
+    public function test_forgets_cached_pages(): void
+    {
+        mkdir($this->baseDir . '/storage/cache/pages', 0755, true);
+        file_put_contents($this->baseDir . '/storage/cache/pages/epoch', 'old');
+
+        (new CacheClearCommand())->handle([]);
+
+        $this->assertNotSame('old', file_get_contents($this->baseDir . '/storage/cache/pages/epoch'));
+    }
+
     public function test_command_name(): void
     {
         $this->assertSame('cache:clear', (new CacheClearCommand())->name());

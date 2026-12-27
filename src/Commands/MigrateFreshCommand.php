@@ -2,6 +2,7 @@
 
 namespace LuanyCli\Commands;
 
+use LuanyCli\Support\PageCache;
 use Luany\Database\Migration\MigrationRunner;
 use LuanyCli\Env;
 use LuanyCli\Output\CommandError;
@@ -68,6 +69,7 @@ class MigrateFreshCommand extends MigrateBaseCommand implements StructuredComman
 
         $runner = new MigrationRunner($pdo, $this->migrationPath());
         self::guard(fn () => $runner->dropAll($pdo));
+        PageCache::forget(Env::basePath()); // the data is gone, whatever happens next
         $out->say('LUANY-MIGRATE-011');
 
         $ran   = [];
@@ -78,6 +80,7 @@ class MigrateFreshCommand extends MigrateBaseCommand implements StructuredComman
             }
         }));
         $out->line();
+        PageCache::forget(Env::basePath());
         $out->say('LUANY-MIGRATE-004', ['count' => $count]);
         $out->data(['dropped' => true, 'migrations' => $ran, 'count' => $count, 'seeders' => []]);
 
@@ -91,6 +94,7 @@ class MigrateFreshCommand extends MigrateBaseCommand implements StructuredComman
             }
             $out->line();
             $out->data(['seeders' => DbSeedCommand::seed($pdo, $seedersPath, 'DatabaseSeeder')]);
+            PageCache::forget(Env::basePath());
         }
 
         $out->line();
