@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.19.0] — 2026-12-27
 
 Works with luany/framework 1.17's automatic page cache.
 
