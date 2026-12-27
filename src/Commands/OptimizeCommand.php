@@ -61,6 +61,8 @@ class OptimizeCommand extends BaseCommand
         require_once $base . '/vendor/autoload.php';
         $envClass    = 'Luany\\Framework\\Support\\Env';
         $configClass = 'Luany\\Framework\\Support\\Config';
+        // The project's framework, not the CLI's dev dependency, decides this.
+        // @phpstan-ignore function.alreadyNarrowedType, function.alreadyNarrowedType
         if (!method_exists($envClass, 'writeCache') || !method_exists($configClass, 'writeCache')) {
             echo "\n  \033[31m✗\033[0m  optimize needs luany/framework 1.15 or later (composer update luany/framework).\n\n";
             return 1;
