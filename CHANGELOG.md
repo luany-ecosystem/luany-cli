@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.18.1] — 2026-12-27
 
 ### Fixed
 - **`luany serve --worker` restarted every worker on each new page.**
