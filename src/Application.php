@@ -23,6 +23,8 @@ use LuanyCli\Commands\MigrateFreshCommand;
 use LuanyCli\Commands\MigrateRollbackCommand;
 use LuanyCli\Commands\MigrateStatusCommand;
 use LuanyCli\Commands\NewCommand;
+use LuanyCli\Commands\OptimizeClearCommand;
+use LuanyCli\Commands\OptimizeCommand;
 use LuanyCli\Commands\RouteCacheCommand;
 use LuanyCli\Commands\RouteClearCommand;
 use LuanyCli\Commands\Env\EnvDecryptCommand;
@@ -189,6 +191,8 @@ class Application
         $registry->register(new RouteListCommand());
         $registry->register(new RouteCacheCommand());
         $registry->register(new RouteClearCommand());
+        $registry->register(new OptimizeCommand());
+        $registry->register(new OptimizeClearCommand());
         $registry->register(new KeyGenerateCommand());
         $registry->register(new EnvEncryptCommand());
         $registry->register(new EnvDecryptCommand());
