@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.17.0] — 2026-12-27
 
 ### Added
 - **`luany optimize`** (`otimizar`): writes the production caches to `storage/cache/` in one step. Run it on every deploy; with luany/framework 1.15 the `/json` route of the default skeleton serves about 3.4× more requests per second than 1.14 without caches (luany-ecosystem/luany-benchmarks).
