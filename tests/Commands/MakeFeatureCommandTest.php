@@ -540,6 +540,48 @@ class MakeFeatureCommandTest extends TestCase
         }
     }
 
+    public function test_deleting_a_record_that_is_still_in_use_goes_back_with_a_message(): void
+    {
+        $this->generate(['Category', 'name:string']);
+        $script = $this->baseDir . '/delete.php';
+        file_put_contents($script, '<?php
+            namespace App\Controllers { class Controller {} }
+            namespace {
+                require ' . var_export(dirname(__DIR__, 2) . '/vendor/autoload.php', true) . ';
+                require __DIR__ . "/app/Models/Category.php";
+                require __DIR__ . "/app/Controllers/CategoryController.php";
+                $app = new Luany\Framework\Application(__DIR__);
+                $app->instance("session", new Luany\Framework\Testing\ArraySession());
+                $_SESSION = [];
+                $db = Luany\Database\Connection::make(["driver" => "sqlite", "database" => ":memory:"]);
+                Luany\Database\Model::setConnection($db);
+                $db->getPdo()->exec("CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT);
+                    CREATE TABLE products (id INTEGER PRIMARY KEY, category_id INTEGER REFERENCES categories (id));
+                    INSERT INTO categories VALUES (1, \'used\'), (2, \'free\');
+                    INSERT INTO products VALUES (1, 1)");
+                foreach ([1, 2] as $id) {
+                    $response = (new App\Controllers\CategoryController())->destroy(new Luany\Core\Http\Request("DELETE", "/categories/{$id}"), $id);
+                    $flash = get_flash();
+                    echo $response->getStatusCode(), " ", $response->getHeaders()["Location"], " ", $flash["type"], ": ", $flash["message"], "\n";
+                }
+                echo implode(",", $db->getPdo()->query("SELECT name FROM categories")->fetchAll(PDO::FETCH_COLUMN)), "\n";
+                $db->getPdo()->exec("DROP TABLE products; CREATE TRIGGER t BEFORE DELETE ON categories BEGIN SELECT no_such_function(); END");
+                try {
+                    (new App\Controllers\CategoryController())->destroy(new Luany\Core\Http\Request("DELETE", "/categories/1"), 1);
+                } catch (PDOException) {
+                    echo "other errors are not hidden\n";
+                }
+            }');
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script) . ' 2>&1', $out);
+
+        $this->assertSame([
+            '302 /categories error: Category cannot be deleted: other records still use it.',
+            '302 /categories success: Category deleted successfully.',
+            'used',
+            'other errors are not hidden',
+        ], $out);
+    }
+
     public function test_model_gets_timestamps_casts_and_belongs_to(): void
     {
         $this->generate(['Product', 'price:decimal', 'published_at:datetime', 'category_id:foreign']);

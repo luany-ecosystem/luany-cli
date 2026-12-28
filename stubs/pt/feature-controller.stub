@@ -66,7 +66,18 @@ class {{Model}}Controlador extends Controller
     {
         ${{item}} = {{Model}}::encontrar($id) ?? abortar(404);
 
-        ${{item}}->apagar();
+        try {
+            ${{item}}->apagar();
+        } catch (\PDOException $e) {
+            if (!str_starts_with((string) $e->getCode(), '23')) {
+                throw $e;
+            }
+            // SQLSTATE 23xxx: a foreign key still points to this record.
+            flash('error', '{{Model}} não pode ser apagado: outros registos ainda o usam.');
+
+            return redirecionar('/{{slug}}');
+        }
+
         flash('success', '{{Model}} apagado com sucesso.');
 
         return redirecionar('/{{slug}}');
