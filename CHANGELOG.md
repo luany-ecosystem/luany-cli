@@ -13,7 +13,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - `make:test` writes an HTTP test (`$this->get('/')->assertOk()`) in projects with luany/framework 1.18.
 
 ### Fixed
-- **`luany migrate` ran with a mistyped option**: `--pretend` migrated for real. Unknown options of `migrate`, `migrate:fresh`, `migrate:status` and `db:seed` stop the command.
+- **`luany migrate` ran with a mistyped option**: `--pretend` migrated for real. Unknown options of `migrate`, `migrate:fresh`, `migrate:status` and `db:seed` stop the command. That includes `migrate --force`, which never did anything: remove it from deploy scripts.
 - **`migrate` did not work with an encrypted environment** (`.env.production.encrypted` and no `.env`), as the deployment guide describes.
 - `.env` is read as the application reads it: comments after a value, `export KEY=`, escapes inside quotes. `DB_NAME=shop.sqlite # main` created a file with that whole name.
 - Names that produce broken code are refused: PHP words (`Class`, `List`, `Match`) and names the generated code uses (`Request`, `Model`). `make:feature Data` generated an edit form that always failed.
