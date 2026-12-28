@@ -1,5 +1,9 @@
 # luany/cli
 
+[![Packagist](https://img.shields.io/packagist/v/luany/cli)](https://packagist.org/packages/luany/cli) [![CI](https://github.com/luany-ecosystem/luany-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/luany-ecosystem/luany-cli/actions/workflows/ci.yml) [![PHP](https://img.shields.io/packagist/dependency-v/luany/cli/php)](https://packagist.org/packages/luany/cli) [![License](https://img.shields.io/packagist/l/luany/cli)](LICENSE)
+
+**Documentation:** [docs.luany.dev](https://docs.luany.dev) (English · Português)
+
 > Official CLI for the Luany Framework — global developer tool with intelligent project detection.
 
 ## Installation
@@ -463,7 +467,6 @@ These commands accept two global flags:
 | `migrate:status` | — | `migrations` (`name`, `ran`, `batch`) |
 | `view:check` | — | `views`, `diagnostics` (`file`, `line`, `column`, `message`) |
 | `about` | — | `app`, `versions` |
-
 
 ```bash
 luany make:model Post --dry-run          # show the plan and the diff, write nothing
