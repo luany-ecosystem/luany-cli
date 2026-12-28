@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.20.0] — 2026-12-28
 
 ### Added
 - **`make:feature` lists are paginated**: 15 rows a page, newest first, with links to the previous and next pages (it loaded the whole table).
