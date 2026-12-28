@@ -26,6 +26,11 @@ class ServeCommand extends BaseCommand
         $host   = NetworkValidator::host($args[0] ?? 'localhost');
         $port   = NetworkValidator::port($args[1] ?? '8000');
 
+        if (!self::portIsFree($host, $port)) {
+            echo "\n  \033[31m✗\033[0m  Port {$port} is already in use. Stop the other server or choose another port: \033[36mluany serve {$host} " . ($port + 1) . "\033[0m\n\n";
+            exit(1);
+        }
+
         if ($worker) {
             exit(self::serveWorker($host, $port, Env::basePath()));
         }
@@ -34,7 +39,23 @@ class ServeCommand extends BaseCommand
         echo "  \033[36m→\033[0m  http://{$host}:{$port}\n";
         echo "  Press Ctrl+C to stop.\n\n";
 
-        passthru(self::buildCommand($host, $port, Env::basePath() . '/public'));
+        passthru(self::buildCommand($host, $port, Env::basePath() . '/public'), $code);
+        if ($code !== 0) {
+            exit($code);
+        }
+    }
+
+    public static function portIsFree(string $host, int $port): bool
+    {
+        $socket = @stream_socket_server('tcp://' . (str_contains($host, ':') ? "[{$host}]" : $host) . ":{$port}", $code, $message);
+        if ($socket !== false) {
+            fclose($socket);
+            return true;
+        }
+
+        // Other failures (an address of another machine, no permission) are for the server to report.
+        return !in_array($code, [48, 98, 10048], true) // EADDRINUSE: macOS, Linux, Windows
+            && !str_contains(strtolower((string) $message), 'in use');
     }
 
     /**

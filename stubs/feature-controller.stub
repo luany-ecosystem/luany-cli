@@ -10,7 +10,9 @@ class {{Model}}Controller extends Controller
 {
     public function index(Request $request): string
     {
-        ${{items}} = {{Model}}::all();
+        ${{items}} = {{Model}}::query()
+            ->orderByDesc('id')
+            ->paginate(15, (int) $request->query('page', 1));
 
         return view('pages.{{slug}}.index', compact('{{items}}'));
     }
@@ -33,11 +35,11 @@ class {{Model}}Controller extends Controller
 
     public function store(Request $request): Response
     {
-        $data = validate($request->body(), [
+        $validated = validate($request->body(), [
 {{validation_rules}}
         ], '/{{slug}}/create');
 
-        {{Model}}::create($data);
+        {{Model}}::create($validated);
         flash('success', '{{Model}} created successfully.');
 
         return redirect('/{{slug}}');
@@ -62,11 +64,11 @@ class {{Model}}Controller extends Controller
             abort(404);
         }
 
-        $data = validate($request->body(), [
+        $validated = validate($request->body(), [
 {{validation_rules_update}}
         ], '/{{slug}}/' . $id . '/edit');
 
-        ${{item}}->update($data);
+        ${{item}}->update($validated);
         flash('success', '{{Model}} updated successfully.');
 
         return redirect('/{{slug}}/' . $id);

@@ -37,9 +37,8 @@ class MakeMigrationCommand extends BaseCommand implements StructuredCommand
 
         $name = NameValidator::migrationName($name);
 
-        $timestamp = date('Y_m_d_His');
-        $filename  = "{$timestamp}_{$name}.php";
         $dir       = Env::basePath() . '/database/migrations';
+        $filename  = MigrationFinder::nextTimestamp($dir) . "_{$name}.php";
         $class     = $this->toClassName($name);
         $table     = $this->tableFromName($name);
 

@@ -6,6 +6,23 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- **`make:feature` lists are paginated**: 15 rows a page, newest first, with links to the previous and next pages (it loaded the whole table).
+- `make:test` writes an HTTP test (`$this->get('/')->assertOk()`) in projects with luany/framework 1.18.
+
+### Fixed
+- **`luany migrate` ran with a mistyped option**: `--pretend` migrated for real. Unknown options of `migrate`, `migrate:fresh`, `migrate:status` and `db:seed` stop the command.
+- **`migrate` did not work with an encrypted environment** (`.env.production.encrypted` and no `.env`), as the deployment guide describes.
+- `.env` is read as the application reads it: comments after a value, `export KEY=`, escapes inside quotes. `DB_NAME=shop.sqlite # main` created a file with that whole name.
+- Names that produce broken code are refused: PHP words (`Class`, `List`, `Match`) and names the generated code uses (`Request`, `Model`). `make:feature Data` generated an edit form that always failed.
+- `make:model Category` uses the table `categories` (was `categorys`), as `make:feature` does.
+- Two migrations created in the same second run in the order they were created.
+- Any exception in a migration or seeder is reported as an error, also with `--json` (some ended in a stack trace).
+- `key:generate` said the key was set when `.env` only had `# APP_KEY=`, and wrote nothing.
+- `luany serve` on a busy port says so and ends with an error (it said the server had started).
+
 ## [1.19.0] — 2026-12-27
 
 Works with luany/framework 1.17's automatic page cache.

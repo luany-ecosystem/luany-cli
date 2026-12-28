@@ -5,45 +5,40 @@ namespace LuanyCli\Support;
 class EnvParser
 {
     /**
-     * Parse a .env file into an associative array.
-     * Handles base64 values with '=', quoted values, and comments.
+     * Parse a .env file as the application does (vlucas/phpdotenv): comments
+     * after a value, "export KEY=…", quotes and their escapes.
      *
      * @return array<string, string>
      */
     public static function parse(string $filePath): array
     {
-        if (!file_exists($filePath)) {
-            return [];
-        }
+        return is_file($filePath) ? self::parseText((string) file_get_contents($filePath)) : [];
+    }
 
+    /** @return array<string, string> */
+    public static function parseText(string $text): array
+    {
         $result = [];
-        $lines  = file($filePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-
-        foreach ($lines as $line) {
-            $line = trim($line);
-
-            if (str_starts_with($line, '#') || !str_contains($line, '=')) {
+        foreach (preg_split('/\R/', $text) ?: [] as $line) {
+            if (preg_match('/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.]*)\s*=\s*(.*)$/', $line, $m) !== 1) {
                 continue;
             }
-
-            $pos   = strpos($line, '=');
-            $key   = trim(substr($line, 0, $pos));
-            $value = trim(substr($line, $pos + 1));
-
-            if (
-                strlen($value) >= 2 &&
-                (
-                    (str_starts_with($value, '"') && str_ends_with($value, '"')) ||
-                    (str_starts_with($value, "'") && str_ends_with($value, "'"))
-                )
-            ) {
-                $value = substr($value, 1, -1);
-            }
-
-            $result[$key] = $value;
+            $result[$m[1]] = self::value($m[2]);
         }
 
         return $result;
     }
-}
 
+    private static function value(string $raw): string
+    {
+        if (preg_match('/^"((?:[^"\\\\]|\\\\.)*)"/', $raw, $m) === 1) {
+            return strtr($m[1], ['\\\\' => '\\', '\\"' => '"', '\\$' => '$', '\\n' => "\n", '\\r' => "\r", '\\t' => "\t"]);
+        }
+        if (preg_match("/^'([^']*)'/", $raw, $m) === 1) {
+            return $m[1];
+        }
+
+        // Unquoted: a # after a space starts a comment.
+        return trim((string) preg_replace('/(^|\s)#.*$/', '', $raw));
+    }
+}

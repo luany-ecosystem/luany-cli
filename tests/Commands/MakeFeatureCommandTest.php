@@ -571,7 +571,7 @@ class MakeFeatureCommandTest extends TestCase
         $this->assertStringContainsString("'unique:orders,contact']", $controller);
         $this->assertStringContainsString("'unique:orders,contact,' . \$id]", $controller);
         $this->assertStringContainsString("'exists:categories,id'", $controller);
-        $this->assertStringContainsString('$order->update($data);', $controller);
+        $this->assertStringContainsString('$order->update($validated);', $controller);
     }
 
     public function test_views_format_dates_and_booleans(): void

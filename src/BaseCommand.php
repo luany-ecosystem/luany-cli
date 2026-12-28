@@ -34,6 +34,23 @@ abstract class BaseCommand implements CommandInterface
     }
 
     /**
+     * Stop on an option the command does not know: a mistyped --dry-run must
+     * not run the migrations for real.
+     *
+     * @param array<int, string> $args
+     * @param list<string>       $known options accepted, e.g. ['--seed', '--class=']
+     */
+    protected static function rejectUnknownOptions(array $args, array $known = []): void
+    {
+        foreach ($args as $arg) {
+            $name = str_contains($arg, '=') ? strstr($arg, '=', true) . '=' : $arg;
+            if (str_starts_with($arg, '-') && !in_array($name, $known, true)) {
+                throw new \InvalidArgumentException("Unknown option [{$arg}]." . ($known === [] ? '' : ' Options: ' . implode(', ', $known) . '.'));
+            }
+        }
+    }
+
+    /**
      * Validate a "Sub/Dir/Name" class path and append $suffix to the class.
      *
      * @return array{subPath: string, className: string}

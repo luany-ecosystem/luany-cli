@@ -3,6 +3,7 @@
 namespace LuanyCli\Commands;
 
 use LuanyCli\BaseCommand;
+use LuanyCli\Env;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
@@ -39,6 +40,10 @@ class MakeTestCommand extends BaseCommand implements StructuredCommand
 
     private function stub(string $name, string $namespace): string
     {
+        if (is_file(Env::basePath() . '/vendor/luany/framework/src/Testing/TestCase.php')) {
+            return $this->httpStub($name, $namespace);
+        }
+
         return <<<PHP
 <?php
 
@@ -63,6 +68,26 @@ class {$name} extends TestCase
     public function test_example(): void
     {
         \$this->assertTrue(true);
+    }
+}
+PHP;
+    }
+
+    /** luany/framework 1.18: requests through the whole application. */
+    private function httpStub(string $name, string $namespace): string
+    {
+        return <<<PHP
+<?php
+
+namespace {$namespace};
+
+use Luany\Framework\Testing\TestCase;
+
+class {$name} extends TestCase
+{
+    public function test_the_home_page_opens(): void
+    {
+        \$this->get('/')->assertOk();
     }
 }
 PHP;

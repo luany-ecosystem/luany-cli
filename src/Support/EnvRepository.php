@@ -38,7 +38,7 @@ final class EnvRepository
         $file = rtrim($basePath, '/\\') . '/.env';
 
         if (!file_exists($file)) {
-            return new self([], false);
+            return self::encrypted(rtrim($basePath, '/\\')) ?? new self([], false);
         }
 
         if (!is_file($file) || !is_readable($file)) {
@@ -49,6 +49,41 @@ final class EnvRepository
         }
 
         return new self(EnvParser::parse($file), true);
+    }
+
+    /**
+     * Deployed with .env.{environment}.encrypted and no .env: the framework
+     * decrypts it, as it does for the application. Null when there is none.
+     *
+     * @throws EnvException When there is one that cannot be read (no key, wrong key)
+     */
+    private static function encrypted(string $basePath): ?self
+    {
+        if ((glob($basePath . '/.env*.encrypted') ?: []) === [] || !is_file($basePath . '/vendor/autoload.php')) {
+            return null;
+        }
+        require_once $basePath . '/vendor/autoload.php';
+
+        $read = self::reader('Luany\\Framework\\Support\\Env');
+        if ($read === null) {
+            return null;
+        }
+        try {
+            /** @var array{values: array<string, string>, encrypted: bool} $file */
+            $file = $read($basePath);
+        } catch (\Throwable $e) {
+            throw new EnvException($e->getMessage(), 0, $e);
+        }
+
+        return $file['encrypted'] ? new self($file['values'], true) : null;
+    }
+
+    /** Env::fileValues(), in the frameworks that have it. */
+    private static function reader(string $class): ?callable
+    {
+        $read = [$class, 'fileValues'];
+
+        return is_callable($read) ? $read : null;
     }
 
     public function hasFile(): bool

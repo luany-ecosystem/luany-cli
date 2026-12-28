@@ -32,6 +32,7 @@ class MigrateFreshCommand extends MigrateBaseCommand implements StructuredComman
     /** @param array<int, string> $args */
     public function handle(array $args): void
     {
+        self::rejectUnknownOptions($args, ['--seed', '--force']);
         $seed  = in_array('--seed', $args, true);
         $force = in_array('--force', $args, true);
         $out   = Output::current();

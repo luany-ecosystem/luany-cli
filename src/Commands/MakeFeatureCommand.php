@@ -12,6 +12,7 @@ use LuanyCli\Support\FieldParser;
 use LuanyCli\Support\InvalidNameException;
 use LuanyCli\Support\MigrationFinder;
 use LuanyCli\Support\NameValidator;
+use LuanyCli\Support\Pluralizer;
 use LuanyCli\Support\Portuguese;
 use LuanyCli\Support\StubRenderer;
 
@@ -55,8 +56,8 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
     /** @param array<int, string> $args */
     private function generate(Output $out, string $name, array $args): void
     {
-        $model  = NameValidator::className($name, 'feature name');
-        $models = $this->pt['code'] ? Portuguese::plural($model) : $this->pluralize($model);
+        $model  = NameValidator::modelName($name, 'feature name');
+        $models = $this->pt['code'] ? Portuguese::plural($model) : Pluralizer::plural($model);
         $words  = (string) preg_replace('/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/', '_', $models);
         $table  = strtolower($words);                    // BlogPosts → blog_posts
         $slug   = str_replace('_', '-', $table);         // BlogPosts → blog-posts (URL, views, routes file)
@@ -207,7 +208,7 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
             return;
         }
 
-        $file = date('Y_m_d_His') . "_{$name}.php";
+        $file = MigrationFinder::nextTimestamp("{$base}/database/migrations") . "_{$name}.php";
         Output::current()->createFile("database/migrations/{$file}", self::render($r, $this->stub($stubs, 'feature-migration.stub', 'code'), $v), 'migration', $file);
     }
 
@@ -370,19 +371,6 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
         $options = array_combine($layouts, array_map(fn (string $l) => "views/layouts/{$l}.lte", $layouts));
 
         return 'layouts.' . $this->console()->choice('Layout', $options, $default);
-    }
-
-    private function pluralize(string $word): string
-    {
-        // category → categories (consonant + y → ies)
-        if (preg_match('/[^aeiou]y$/i', $word)) {
-            return substr($word, 0, -1) . 'ies';
-        }
-        // class, box, church → es
-        if (preg_match('/(s|sh|ch|x|z)$/i', $word)) {
-            return $word . 'es';
-        }
-        return $word . 's';
     }
 
     /**

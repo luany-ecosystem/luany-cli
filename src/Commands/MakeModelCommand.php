@@ -4,6 +4,7 @@ namespace LuanyCli\Commands;
 
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
+use LuanyCli\Support\Pluralizer;
 use LuanyCli\Support\Portuguese;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
@@ -31,7 +32,7 @@ class MakeModelCommand extends BaseCommand implements StructuredCommand
             throw CommandError::usage('make:model <ModelName>', 'make:model Post');
         }
 
-        $name  = NameValidator::className($name, 'model name');
+        $name  = NameValidator::modelName($name);
 
         // LUANY_SYNTAX=pt + luany/pt → Modelo, $tabela, Portuguese plural.
         if (Portuguese::mode(Env::basePath())['code']) {
@@ -106,7 +107,7 @@ PHP;
     private function toTableName(string $name): string
     {
         $snake = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $name));
-        return $snake . 's';
+        return Pluralizer::plural($snake);
     }
 }
 
