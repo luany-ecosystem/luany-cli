@@ -50,10 +50,15 @@ class KeyGenerateCommand extends BaseCommand implements StructuredCommand
         $key     = 'base64:' . base64_encode(random_bytes(32));
         $content ??= (string) file_get_contents($envFile);
 
-        if (str_contains($content, 'APP_KEY=')) {
-            $content = preg_replace('/^APP_KEY=.*/m', "APP_KEY={$key}", $content);
-        } else {
-            $content .= "\nAPP_KEY={$key}";
+        // The first line that sets it, or the commented one of .env.example.
+        foreach (['/^[ \t]*(?:export[ \t]+)?APP_KEY[ \t]*=.*$/m', '/^[ \t]*#[ \t]*APP_KEY=.*$/m'] as $pattern) {
+            $content = (string) preg_replace($pattern, "APP_KEY={$key}", $content, 1, $replaced);
+            if ($replaced > 0) {
+                break;
+            }
+        }
+        if ($replaced === 0) {
+            $content = rtrim($content, "\r\n") . "\nAPP_KEY={$key}\n";
         }
 
         file_put_contents($envFile, $content);

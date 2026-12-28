@@ -10,7 +10,9 @@ class {{Model}}Controlador extends Controller
 {
     public function index(Request $requisicao): string
     {
-        ${{items}} = {{Model}}::todos();
+        ${{items}} = {{Model}}::consulta()
+            ->ordenarPor('id', 'DESC')
+            ->paginar(15, (int) $requisicao->query('page', 1));
 
         return vista('pages.{{slug}}.index', compact('{{items}}'));
     }
@@ -29,11 +31,11 @@ class {{Model}}Controlador extends Controller
 
     public function store(Request $requisicao): Response
     {
-        $dados = validar($requisicao->body(), [
+        $validados = validar($requisicao->body(), [
 {{validation_rules}}
         ], '/{{slug}}/create');
 
-        {{Model}}::criar($dados);
+        {{Model}}::criar($validados);
         flash('success', '{{Model}} criado com sucesso.');
 
         return redirecionar('/{{slug}}');
@@ -50,11 +52,11 @@ class {{Model}}Controlador extends Controller
     {
         ${{item}} = {{Model}}::encontrar($id) ?? abortar(404);
 
-        $dados = validar($requisicao->body(), [
+        $validados = validar($requisicao->body(), [
 {{validation_rules_update}}
         ], '/{{slug}}/' . $id . '/edit');
 
-        ${{item}}->atualizar($dados);
+        ${{item}}->atualizar($validados);
         flash('success', '{{Model}} atualizado com sucesso.');
 
         return redirecionar('/{{slug}}/' . $id);

@@ -21,6 +21,7 @@ class MigrateStatusCommand extends MigrateBaseCommand implements StructuredComma
     /** @param array<int, string> $args */
     public function handle(array $args): void
     {
+        self::rejectUnknownOptions($args);
         $runner = new MigrationRunner($this->pdo(), $this->migrationPath());
         $status = $runner->status();
 

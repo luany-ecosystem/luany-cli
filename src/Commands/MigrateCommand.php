@@ -23,6 +23,7 @@ class MigrateCommand extends MigrateBaseCommand implements StructuredCommand
     /** @param array<int, string> $args */
     public function handle(array $args): void
     {
+        self::rejectUnknownOptions($args);
         $out = Output::current();
         $out->compact();
         $out->line();

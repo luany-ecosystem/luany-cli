@@ -82,7 +82,7 @@ class PortugueseCommandsTest extends TestCase
         $controller = (string) file_get_contents($this->project . '/app/Controllers/AutorControlador.php');
         $this->assertStringContainsString("'nome' => ['obrigatorio', 'texto', 'max:255']", $controller);
         $this->assertStringContainsString("'existe:papeis,id'", $controller);
-        $this->assertStringContainsString('Autor::criar($dados)', $controller);
+        $this->assertStringContainsString('Autor::criar($validados)', $controller);
 
         $migration = (string) file_get_contents((string) glob($this->project . '/database/migrations/*_create_autores_table.php')[0]);
         $this->assertStringContainsString("\$t->textoLongo('bio')->anulavel();", $migration);

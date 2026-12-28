@@ -62,6 +62,41 @@ final class NameValidator
         return $studly;
     }
 
+    /** Words PHP does not accept as a class name. */
+    private const PHP_WORDS = [
+        'abstract', 'and', 'array', 'as', 'bool', 'break', 'callable', 'case', 'catch', 'class', 'clone', 'const', 'continue',
+        'declare', 'default', 'die', 'do', 'echo', 'else', 'elseif', 'empty', 'enddeclare', 'endfor', 'endforeach', 'endif',
+        'endswitch', 'endwhile', 'enum', 'eval', 'exit', 'extends', 'false', 'final', 'finally', 'float', 'fn', 'for', 'foreach',
+        'function', 'global', 'goto', 'if', 'implements', 'include', 'instanceof', 'insteadof', 'int', 'interface', 'isset',
+        'iterable', 'list', 'match', 'mixed', 'namespace', 'never', 'new', 'null', 'object', 'or', 'parent', 'print', 'private',
+        'protected', 'public', 'readonly', 'require', 'return', 'self', 'static', 'string', 'switch', 'throw', 'trait', 'true',
+        'try', 'unset', 'use', 'var', 'void', 'while', 'xor', 'yield',
+    ];
+
+    /** Classes and variables the generated model and controller already use. */
+    private const USED_NAMES = [
+        'model', 'modelo', 'controller', 'request', 'response', 'schema', 'blueprint', 'migration', 'belongsto', 'pertencea',
+        'esquema', 'tabela', 'this', 'id', 'validated', 'validados', 'requisicao',
+    ];
+
+    /**
+     * Validate the name of a model, which becomes a class without a suffix.
+     */
+    public static function modelName(string $input, string $label = 'model name'): string
+    {
+        $name  = self::className($input, $label);
+        $lower = strtolower($name);
+
+        if (in_array($lower, self::PHP_WORDS, true)) {
+            throw new InvalidNameException("Invalid {$label} [{$name}] — it is a reserved word in PHP. Use a more specific name (e.g. Course{$name}).");
+        }
+        if (in_array($lower, self::USED_NAMES, true)) {
+            throw new InvalidNameException("Invalid {$label} [{$name}] — the generated code already uses that name. Use a more specific one (e.g. Customer{$name}).");
+        }
+
+        return $name;
+    }
+
     /**
      * Validate a "Sub/Dir/Name" style class path (used by make:controller,
      * make:middleware, make:request, make:test). Each directory segment must

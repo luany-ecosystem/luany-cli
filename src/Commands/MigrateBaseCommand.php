@@ -222,7 +222,7 @@ abstract class MigrateBaseCommand extends BaseCommand
             return $step();
         } catch (CommandError $e) {
             throw $e;
-        } catch (\PDOException | \RuntimeException | \Error $e) {
+        } catch (\Throwable $e) {
             throw new CommandError('LUANY-MIGRATE-015', ['message' => $e->getMessage()]);
         }
     }

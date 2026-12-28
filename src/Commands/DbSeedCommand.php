@@ -24,6 +24,7 @@ class DbSeedCommand extends MigrateBaseCommand implements StructuredCommand
     /** @param array<int, string> $args */
     public function handle(array $args): void
     {
+        self::rejectUnknownOptions($args, ['--class', '--class=']);
         $this->loadProjectAutoload();
 
         $class = $this->resolveClass($args);
@@ -68,7 +69,7 @@ class DbSeedCommand extends MigrateBaseCommand implements StructuredCommand
             });
         } catch (CommandError $e) {
             throw $e;
-        } catch (\PDOException | \RuntimeException | \Error $e) {
+        } catch (\Throwable $e) {
             throw new CommandError('LUANY-SEED-004', ['message' => $e->getMessage()]);
         }
 
