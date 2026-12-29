@@ -15,6 +15,7 @@ use LuanyCli\Support\NameValidator;
 use LuanyCli\Support\Pluralizer;
 use LuanyCli\Support\Portuguese;
 use LuanyCli\Support\StubRenderer;
+use LuanyCli\Support\Text;
 
 class MakeFeatureCommand extends BaseCommand implements StructuredCommand
 {
@@ -73,13 +74,13 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
             // --json never prompts: fields come from the command line only.
             $fields = $inlineFields;
         } else {
-            echo "  Tip: \033[36mluany make:feature {$model} title:string price:decimal bio:text?\033[0m\n\n";
+            echo "  " . Text::t("Tip: \033[36mluany make:feature {model} title:string price:decimal bio:text?\033[0m", ['model' => $model]) . "\n\n";
             $fields = $this->collectFields();
 
             if (empty($fields)) {
-                echo "  \033[33m⚠\033[0m  No fields defined. Generating empty structure.\n\n";
+                echo "  \033[33m⚠\033[0m  " . Text::t('No fields defined. Generating empty structure.') . "\n\n";
             } elseif (!$this->confirmSummary($model, $table, $fields)) {
-                echo "\n  \033[33m→\033[0m  Aborted — nothing was generated.\n\n";
+                echo "\n  \033[33m→\033[0m  " . Text::t('Aborted — nothing was generated.') . "\n\n";
                 return;
             }
         }
@@ -262,15 +263,14 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
             return [];
         }
 
-        $io->write("\n  \033[2mEnter a name (title) or name:type (price:decimal). End with ? for optional (bio:text?).\n"
-            . "  Leave empty to finish.\033[0m\n\n");
+        $io->write("\n  \033[2m" . Text::t("Enter a name (title) or name:type (price:decimal). End with ? for optional (bio:text?).\n  Leave empty to finish.") . "\033[0m\n\n");
 
         $fields = [];
 
         while (true) {
-            $entry = $io->ask('Field');
+            $entry = $io->ask(Text::t('Field'));
 
-            if ($entry === '' || strtolower($entry) === 'done') {
+            if ($entry === '' || in_array(strtolower($entry), ['done', 'fim'], true)) {
                 break;
             }
 
@@ -284,7 +284,7 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
             }
 
             if ($type === '') {
-                $type = $io->choice("Type of [{$name}]", FieldParser::TYPE_DESCRIPTIONS, str_ends_with($name, '_id') ? 'foreign' : 'string');
+                $type = Portuguese::fieldType($io->choice(Text::t('Type of [{name}]', ['name' => $name]), Portuguese::fieldTypeChoices(), Portuguese::shownType(str_ends_with($name, '_id') ? 'foreign' : 'string')));
             }
 
             $field = ['name' => $name, 'type' => $type, 'nullable' => $nullable];
@@ -297,7 +297,7 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
             }
 
             $fields[] = $field;
-            $io->info("{$name} \033[2m{$type}" . ($nullable ? ', optional' : '') . "\033[0m");
+            $io->info("{$name} \033[2m{$type}" . ($nullable ? ', ' . Text::t('optional') : '') . "\033[0m");
         }
 
         $io->write("\n");
@@ -335,13 +335,13 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
     private function confirmSummary(string $model, string $table, array $fields): bool
     {
         $io = $this->console();
-        $io->write("  \033[1m{$model}\033[0m  \033[2m(table {$table})\033[0m\n");
+        $io->write("  \033[1m{$model}\033[0m  \033[2m(" . Text::t('table') . " {$table})\033[0m\n");
         foreach ($fields as $field) {
-            $io->write(sprintf("    %-20s %-9s %s\n", $field['name'], $field['type'], !empty($field['nullable']) ? 'optional' : ''));
+            $io->write(sprintf("    %-20s %-9s %s\n", $field['name'], $field['type'], !empty($field['nullable']) ? Text::t('optional') : ''));
         }
         $io->write("\n");
 
-        return $io->confirm('Generate model, migration, controller, views and routes?', true);
+        return $io->confirm(Text::t('Generate model, migration, controller, views and routes?'), true);
     }
 
     private function resolveLayout(): string
@@ -360,7 +360,7 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
         }
 
         if (count($layouts) === 1) {
-            Output::current()->line("  \033[33m→\033[0m  Using layout: \033[36mlayouts.{$layouts[0]}\033[0m");
+            Output::current()->line("  \033[33m→\033[0m  " . Text::t('Using layout:') . " \033[36mlayouts.{$layouts[0]}\033[0m");
             return "layouts.{$layouts[0]}";
         }
 
@@ -383,7 +383,7 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
         foreach ($args as $arg) {
             if (!str_contains($arg, ':')) {
                 throw new InvalidNameException(
-                    "Invalid field definition [{$arg}] — expected name:type (e.g. title:string)."
+                    Text::t('Invalid field definition [{arg}] — expected name:type (e.g. title:string).', ['arg' => $arg])
                 );
             }
             [$name, $type, $nullable] = self::parseFieldEntry($arg);

@@ -2,6 +2,8 @@
 
 namespace LuanyCli\Dev;
 
+use LuanyCli\Support\Text;
+
 /**
  * NodeRunner
  *
@@ -96,7 +98,7 @@ class NodeRunner
 
         if ($process === false) {
             throw new \RuntimeException(
-                'Failed to start the Node.js watcher process.'
+                Text::t('Failed to start the Node.js watcher process.')
             );
         }
 
@@ -136,8 +138,8 @@ class NodeRunner
         }
 
         throw new \RuntimeException(
-            "Node.js not found on PATH.\n"
-            . "  Install it from https://nodejs.org or via your package manager.\n"
+            Text::t('Node.js not found on PATH.') . "\n"
+            . "  " . Text::t('Install it from https://nodejs.org or via your package manager.') . "\n"
         );
     }
 
@@ -161,8 +163,8 @@ class NodeRunner
 
         if (!empty($missing)) {
             throw new \RuntimeException(
-                "Required Node.js packages not installed: " . implode(', ', $missing) . "\n"
-                . "  Run: \033[36mnpm install\033[0m\n"
+                Text::t('Required Node.js packages not installed: ') . implode(', ', $missing) . "\n"
+                . "  " . Text::t("Run: \033[36mnpm install\033[0m") . "\n"
             );
         }
     }
@@ -171,8 +173,8 @@ class NodeRunner
     {
         if (!file_exists($this->watcherScript)) {
             throw new \RuntimeException(
-                "Watcher script not found: {$this->watcherScript}\n"
-                . "  Try reinstalling: \033[36mcomposer global update luany/cli\033[0m\n"
+                Text::t('Watcher script not found: {watcherScript}', ['watcherScript' => $this->watcherScript]) . "\n"
+                . "  " . Text::t("Try reinstalling: \033[36mcomposer global update luany/cli\033[0m") . "\n"
             );
         }
     }

@@ -5,6 +5,7 @@ namespace LuanyCli\Commands;
 use LuanyCli\Support\PageCache;
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
+use LuanyCli\Support\Text;
 
 /**
  * optimize — production caches in storage/cache/:
@@ -51,11 +52,11 @@ class OptimizeCommand extends BaseCommand
         $base = rtrim($base, '/\\');
 
         if (!is_file($base . '/vendor/autoload.php')) {
-            echo "\n  \033[31m✗\033[0m  vendor/autoload.php not found. Run: composer install\n\n";
+            echo "\n  \033[31m✗\033[0m  " . Text::t('vendor/autoload.php not found. Run: composer install') . "\n\n";
             return 1;
         }
         if (!is_file($base . '/bootstrap/app.php')) {
-            echo "\n  \033[31m✗\033[0m  bootstrap/app.php not found — is this a Luany project?\n\n";
+            echo "\n  \033[31m✗\033[0m  " . Text::t('bootstrap/app.php not found — is this a Luany project?') . "\n\n";
             return 1;
         }
 
@@ -65,7 +66,7 @@ class OptimizeCommand extends BaseCommand
         // The project's framework, not the CLI's dev dependency, decides this.
         // @phpstan-ignore function.alreadyNarrowedType, function.alreadyNarrowedType
         if (!method_exists($envClass, 'writeCache') || !method_exists($configClass, 'writeCache')) {
-            echo "\n  \033[31m✗\033[0m  optimize needs luany/framework 1.15 or later (composer update luany/framework).\n\n";
+            echo "\n  \033[31m✗\033[0m  " . Text::t('optimize needs luany/framework 1.15 or later (composer update luany/framework).') . "\n\n";
             return 1;
         }
 
@@ -77,29 +78,29 @@ class OptimizeCommand extends BaseCommand
 
         // A deploy changes code and templates: pages stored by the old release must go.
         if (PageCache::forget($base)) {
-            echo "  \033[32m✓\033[0m  Cached pages forgotten (new page cache epoch)\n";
+            echo "  \033[32m✓\033[0m  " . Text::t('Cached pages forgotten (new page cache epoch)') . "\n";
         }
 
         // env.php holds secrets: keep every cache out of git, even in projects
         // whose .gitignore predates optimize.
         if (self::ignoreCaches($base)) {
-            echo "  \033[32m✓\033[0m  storage/cache/.gitignore keeps the caches out of git\n";
+            echo "  \033[32m✓\033[0m  " . Text::t('storage/cache/.gitignore keeps the caches out of git') . "\n";
         }
 
         try {
             $encrypted = $envClass::fileValues($base)['encrypted'];
         } catch (\Throwable $e) {
-            echo "  \033[31m✗\033[0m  Could not read the environment: {$e->getMessage()}\n\n";
+            echo "  \033[31m✗\033[0m  " . Text::t('Could not read the environment: {error}', ['error' => $e->getMessage()]) . "\n\n";
             return 1;
         }
         $skipSecrets = $encrypted && !$allowDecrypted;
 
         if ($skipSecrets) {
-            echo "  \033[33m→\033[0m  Env and config not cached: the environment is encrypted and the caches would hold the secrets decrypted.\n"
-                . "     Pass \033[36m--allow-decrypted\033[0m to cache them anyway.\n";
+            echo "  \033[33m→\033[0m  " . Text::t('Env and config not cached: the environment is encrypted and the caches would hold the secrets decrypted.') . "\n"
+                . "     " . Text::t("Pass \033[36m--allow-decrypted\033[0m to cache them anyway.") . "\n";
         } else {
             $count = $envClass::writeCache($base, $allowDecrypted);
-            echo "  \033[32m✓\033[0m  Env cached ({$count} variable" . ($count === 1 ? '' : 's') . ') → ' . self::ENV_FILE . "\n";
+            echo "  \033[32m✓\033[0m  " . Text::t($count === 1 ? 'Env cached (1 variable)' : 'Env cached ({count} variables)', ['count' => $count]) . ' → ' . self::ENV_FILE . "\n";
 
             $level = ob_get_level();
             ob_start();
@@ -110,11 +111,11 @@ class OptimizeCommand extends BaseCommand
                 $count  = $path === null ? null : $configClass::writeCache($app->configPath(), $path);
                 self::endBuffers($level);
                 echo $count === null
-                    ? "  \033[33m→\033[0m  Config not cached: the config cache is disabled in your HTTP Kernel (\$configCacheFile = '').\n"
-                    : "  \033[32m✓\033[0m  Config cached ({$count} file" . ($count === 1 ? '' : 's') . ') → ' . self::CONFIG_FILE . "\n";
+                    ? "  \033[33m→\033[0m  " . Text::t("Config not cached: the config cache is disabled in your HTTP Kernel (\$configCacheFile = '').") . "\n"
+                    : "  \033[32m✓\033[0m  " . Text::t($count === 1 ? 'Config cached (1 file)' : 'Config cached ({count} files)', ['count' => $count]) . ' → ' . self::CONFIG_FILE . "\n";
             } catch (\Throwable $e) {
                 self::endBuffers($level);
-                echo "  \033[31m✗\033[0m  Config not cached: {$e->getMessage()}\n";
+                echo "  \033[31m✗\033[0m  " . Text::t('Config not cached: {error}', ['error' => $e->getMessage()]) . "\n";
                 $failed = true;
             }
         }
@@ -128,10 +129,10 @@ class OptimizeCommand extends BaseCommand
         $failed = $failed || $routes !== 0;
 
         $classes = self::writePreload($base);
-        echo "  \033[32m✓\033[0m  Preload list ({$classes} classes) → " . self::PRELOAD_FILE . "\n"
-            . "     Used only when php.ini has \033[36mopcache.preload={$base}/" . self::PRELOAD_FILE . "\033[0m\n"
-            . "     (and opcache.preload_user); restart PHP after each deploy.\n\n"
-            . "     Run \033[36mluany optimize:clear\033[0m to go back to reading the files.\n\n";
+        echo "  \033[32m✓\033[0m  " . Text::t('Preload list ({classes} classes)', ['classes' => $classes]) . " → " . self::PRELOAD_FILE . "\n"
+            . "     " . Text::t('Used only when php.ini has') . " \033[36mopcache.preload={$base}/" . self::PRELOAD_FILE . "\033[0m\n"
+            . "     " . Text::t('(and opcache.preload_user); restart PHP after each deploy.') . "\n\n"
+            . "     " . Text::t("Run \033[36mluany optimize:clear\033[0m to go back to reading the files.") . "\n\n";
 
         return $failed ? 1 : 0;
     }

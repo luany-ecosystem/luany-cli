@@ -7,6 +7,7 @@ use LuanyCli\Env;
 use LuanyCli\Support\Console;
 use LuanyCli\Support\DriverCheck;
 use LuanyCli\Support\EnvWriter;
+use LuanyCli\Support\Text;
 
 class NewCommand extends BaseCommand
 {
@@ -36,7 +37,7 @@ class NewCommand extends BaseCommand
         $options = self::parseOptions($args);
 
         if ($options['name'] === null) {
-            fwrite(STDERR, "\n  \033[31m✗\033[0m  Usage: luany new <project-name> [--database=sqlite|mysql|pgsql] [--git] [--no-migrate]\n\n");
+            fwrite(STDERR, "\n  \033[31m✗\033[0m  " . Text::t('Usage: luany new <project-name> [--database=sqlite|mysql|pgsql] [--git] [--no-migrate]') . "\n\n");
             $this->terminate(1);
             return;
         }
@@ -45,7 +46,7 @@ class NewCommand extends BaseCommand
         $target = getcwd() . DIRECTORY_SEPARATOR . $name;
 
         if (is_dir($target)) {
-            fwrite(STDERR, "\n  \033[31m✗\033[0m  Project [{$name}] already exists.\n\n");
+            fwrite(STDERR, "\n  \033[31m✗\033[0m  " . Text::t('Project [{name}] already exists.', ['name' => $name]) . "\n\n");
             $this->terminate(1);
             return;
         }
@@ -55,10 +56,10 @@ class NewCommand extends BaseCommand
 
         // Ask everything up front, so the user can walk away during composer.
         $database = $options['database']
-            ?? ($interactive ? $io->choice('Database', [
-                'sqlite' => 'file-based, nothing to install (recommended to start)' . $this->missingTag('sqlite'),
-                'mysql'  => 'MySQL / MariaDB server' . $this->missingTag('mysql'),
-                'pgsql'  => 'PostgreSQL server' . $this->missingTag('pgsql'),
+            ?? ($interactive ? $io->choice(Text::t('Database'), [
+                'sqlite' => Text::t('file-based, nothing to install (recommended to start)') . $this->missingTag('sqlite'),
+                'mysql'  => Text::t('MySQL / MariaDB server') . $this->missingTag('mysql'),
+                'pgsql'  => Text::t('PostgreSQL server') . $this->missingTag('pgsql'),
             ], 'sqlite') : 'sqlite');
 
         $credentials = [];
@@ -68,22 +69,22 @@ class NewCommand extends BaseCommand
                 : self::defaultCredentials($database, $name);
         }
 
-        $git = $options['git'] ?? ($interactive && $this->gitAvailable() ? $io->confirm('Initialize a git repository?', true) : false);
+        $git = $options['git'] ?? ($interactive && $this->gitAvailable() ? $io->confirm(Text::t('Initialize a git repository?'), true) : false);
 
-        echo "\n  \033[33m→\033[0m  Creating Luany project [{$name}]...\n\n";
+        echo "\n  \033[33m→\033[0m  " . Text::t('Creating Luany project [{name}]...', ['name' => $name]) . "\n\n";
 
         // Lets the skeleton's post-install script leave the summary to us.
         putenv('LUANY_CLI=1');
 
         if (!$this->createProject($name)) {
-            fwrite(STDERR, "\n  \033[31m✗\033[0m  Project creation failed.\n\n");
+            fwrite(STDERR, "\n  \033[31m✗\033[0m  " . Text::t('Project creation failed.') . "\n\n");
             $this->terminate(1);
             return;
         }
 
         echo "\n";
         $this->configureDatabase($target, $database, $credentials);
-        $io->info("Database: {$database}");
+        $io->info(Text::t('Database: {database}', ['database' => $database]));
 
         $driverProblem = $this->driverProblem($database);
         $migrated      = false;
@@ -97,23 +98,23 @@ class NewCommand extends BaseCommand
         // AGENTS.md / CLAUDE.md: what coding assistants must know (luany ai:context).
         try {
             AiContextCommand::write($target);
-            $io->info('AGENTS.md written (coding assistants)');
+            $io->info(Text::t('AGENTS.md written (coding assistants)'));
         } catch (\Throwable) {
             // Never fail a new project over it; `luany ai:context` can redo it.
         }
 
         if ($git && $this->gitAvailable()) {
             exec('git init -q ' . escapeshellarg($target) . ' 2>&1', $out, $code);
-            $code === 0 ? $io->info('Git repository initialized') : $io->error('git init failed');
+            $code === 0 ? $io->info(Text::t('Git repository initialized')) : $io->error(Text::t('git init failed'));
         }
 
-        echo "\n  \033[32m✓\033[0m  \033[1m{$name}\033[0m is ready.\n\n";
+        echo "\n  \033[32m✓\033[0m  \033[1m{$name}\033[0m " . Text::t('is ready.') . "\n\n";
         echo "    cd {$name}\n";
         if ($database !== 'sqlite') {
-            echo "    \033[2m# create the database, check .env, then:\033[0m\n";
-            echo "    luany migrate\n";
+            echo "    \033[2m" . Text::t('# create the database, check .env, then:') . "\033[0m\n";
+            echo "    " . Text::t('luany migrate') . "\n";
         } elseif (!$migrated) {
-            echo "    luany migrate\n";
+            echo "    " . Text::t('luany migrate') . "\n";
         }
         echo "    luany dev        \033[2m→ http://localhost:8000\033[0m\n\n";
     }
@@ -164,7 +165,7 @@ class NewCommand extends BaseCommand
             (new MigrateCommand())->handle([]);
             return true;
         } catch (\Throwable $e) {
-            $this->console()->error('Migrations failed: ' . $e->getMessage() . ' — run "luany migrate" inside the project.');
+            $this->console()->error(Text::t('Migrations failed: {error} — run "luany migrate" inside the project.', ['error' => $e->getMessage()]));
             return false;
         } finally {
             Env::setBasePath($previous);
@@ -181,7 +182,7 @@ class NewCommand extends BaseCommand
 
     private function missingTag(string $driver): string
     {
-        return $this->driverProblem($driver) === null ? '' : '  (PHP extension missing)';
+        return $this->driverProblem($driver) === null ? '' : '  ' . Text::t('(PHP extension missing)');
     }
 
     /**
@@ -222,11 +223,11 @@ class NewCommand extends BaseCommand
         $defaults = self::defaultCredentials($driver, $name);
 
         return [
-            'DB_HOST' => $io->ask('Host', $defaults['DB_HOST']),
-            'DB_PORT' => $io->ask('Port', $defaults['DB_PORT']),
-            'DB_NAME' => $io->ask('Database name', $defaults['DB_NAME']),
-            'DB_USER' => $io->ask('User', $defaults['DB_USER']),
-            'DB_PASS' => $io->ask('Password', ''),
+            'DB_HOST' => $io->ask(Text::t('Host'), $defaults['DB_HOST']),
+            'DB_PORT' => $io->ask(Text::t('Port'), $defaults['DB_PORT']),
+            'DB_NAME' => $io->ask(Text::t('Database name'), $defaults['DB_NAME']),
+            'DB_USER' => $io->ask(Text::t('User'), $defaults['DB_USER']),
+            'DB_PASS' => $io->ask(Text::t('Password'), ''),
         ];
     }
 
@@ -256,7 +257,7 @@ class NewCommand extends BaseCommand
             if (str_starts_with($arg, '--database=')) {
                 $db = strtolower(substr($arg, 11));
                 if (!in_array($db, ['sqlite', 'mysql', 'pgsql'], true)) {
-                    throw new \InvalidArgumentException("Invalid --database [{$db}] — use sqlite, mysql or pgsql.");
+                    throw new \InvalidArgumentException(Text::t('Invalid --database [{db}] — use sqlite, mysql or pgsql.', ['db' => $db]));
                 }
                 $options['database'] = $db;
             } elseif ($arg === '--git') {
@@ -268,11 +269,11 @@ class NewCommand extends BaseCommand
             } elseif ($arg === '-n' || $arg === '--no-interaction') {
                 $options['no-interaction'] = true;
             } elseif (str_starts_with($arg, '-')) {
-                throw new \InvalidArgumentException("Unknown option [{$arg}].");
+                throw new \InvalidArgumentException(Text::t('Unknown option [{arg}].', ['arg' => $arg]));
             } elseif ($options['name'] === null) {
                 $options['name'] = $arg;
             } else {
-                throw new \InvalidArgumentException("Unexpected argument [{$arg}].");
+                throw new \InvalidArgumentException(Text::t('Unexpected argument [{arg}].', ['arg' => $arg]));
             }
         }
 
@@ -290,7 +291,7 @@ class NewCommand extends BaseCommand
     {
         if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/', $name) || strlen($name) > 255) {
             throw new \InvalidArgumentException(
-                "Invalid project name [{$name}] — use letters, digits, '.', '_' and '-', starting with a letter or digit."
+                Text::t("Invalid project name [{name}] — use letters, digits, '.', '_' and '-', starting with a letter or digit.", ['name' => $name])
             );
         }
 

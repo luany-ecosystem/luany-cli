@@ -7,6 +7,7 @@ use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
 use LuanyCli\Env;
+use LuanyCli\Support\Text;
 
 /**
  * RouteListCommand
@@ -113,10 +114,10 @@ class RouteListCommand extends BaseCommand implements StructuredCommand
     private function printHeader(int $mw, int $uw, int $aw, int $nw): void
     {
         echo "\n";
-        echo '  ' . str_pad('Method', $mw) . '  '
+        echo '  ' . Text::pad(Text::t('Method'), $mw) . '  '
            . str_pad('URI', $uw) . '  '
-           . str_pad('Action', $aw) . '  '
-           . str_pad('Name', $nw) . "\n";
+           . Text::pad(Text::t('Action'), $aw) . '  '
+           . Text::pad(Text::t('Name'), $nw) . "\n";
         echo '  ' . str_repeat('─', $mw) . '  '
            . str_repeat('─', $uw) . '  '
            . str_repeat('─', $aw) . '  '

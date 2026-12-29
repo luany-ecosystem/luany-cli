@@ -4,6 +4,7 @@ namespace LuanyCli\Commands;
 
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
+use LuanyCli\Support\Text;
 
 /**
  * optimize:clear — delete the caches written by `luany optimize`
@@ -44,8 +45,8 @@ class OptimizeClearCommand extends BaseCommand
         }
         if (!$quiet) {
             echo $removed === 0
-                ? "\n  \033[33m→\033[0m  No optimize caches to remove.\n\n"
-                : "\n  \033[32m✓\033[0m  Optimize caches removed ({$removed} file" . ($removed === 1 ? '' : 's') . "). The app reads .env, config/ and routes/ again.\n\n";
+                ? "\n  \033[33m→\033[0m  " . Text::t('No optimize caches to remove.') . "\n\n"
+                : "\n  \033[32m✓\033[0m  " . Text::t($removed === 1 ? 'Optimize caches removed (1 file).' : 'Optimize caches removed ({count} files).', ['count' => $removed]) . ' ' . Text::t('The app reads .env, config/ and routes/ again.') . "\n\n";
         }
 
         return $removed;

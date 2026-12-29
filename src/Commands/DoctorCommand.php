@@ -7,6 +7,7 @@ use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
 use LuanyCli\Support\ProjectFinder;
 use LuanyCli\Env;
+use LuanyCli\Support\Text;
 
 class DoctorCommand extends BaseCommand implements StructuredCommand
 {
@@ -44,7 +45,7 @@ class DoctorCommand extends BaseCommand implements StructuredCommand
         $out = Output::current();
         $this->checks = [];
         $this->group  = 'environment';
-        $out->line("\n  \033[33mLuany Environment Check\033[0m");
+        $out->line("\n  \033[33m" . Text::t('Luany Environment Check') . "\033[0m");
         $out->line("  " . str_repeat('─', 50) . "\n");
 
         // ── Global checks ─────────────────────────────────────────────────────
@@ -69,7 +70,7 @@ class DoctorCommand extends BaseCommand implements StructuredCommand
         }
 
         $this->group = 'project';
-        $out->line("\n  \033[33mProject Health\033[0m");
+        $out->line("\n  \033[33m" . Text::t('Project Health') . "\033[0m");
         $out->line("  " . str_repeat('─', 50) . "\n");
 
         $this->checkFile('.env',            $base . '/.env');
@@ -83,12 +84,12 @@ class DoctorCommand extends BaseCommand implements StructuredCommand
         try {
             $appKey = (string) \LuanyCli\Support\EnvRepository::load($base)->get('APP_KEY', '');
         } catch (\LuanyCli\Support\EnvException $e) {
-            $this->row('.env', 'error', 'not readable — check permissions');
+            $this->row('.env', 'error', Text::t('not readable — check permissions'));
             $appKey = '';
         }
         $keyOk = !empty($appKey);
         // Recommended, not required: nothing in the framework reads APP_KEY yet.
-        $this->row('APP_KEY', $keyOk ? 'ok' : 'warning', $keyOk ? 'configured' : 'not set — recommended: luany key:generate');
+        $this->row('APP_KEY', $keyOk ? 'ok' : 'warning', $keyOk ? Text::t('configured') : Text::t('not set — recommended: luany key:generate'));
 
         $this->checkFile('bootstrap/app.php',  $base . '/bootstrap/app.php');
         $this->checkFile('public/index.php',   $base . '/public/index.php');
@@ -101,7 +102,7 @@ class DoctorCommand extends BaseCommand implements StructuredCommand
         if ($usesDatabase) {
             $this->checkDatabase($base);
         } else {
-            $this->row('database', 'skipped', 'not used (luany/database not installed)');
+            $this->row('database', 'skipped', Text::t('not used (luany/database not installed)'));
         }
 
         $this->report(true);
@@ -112,7 +113,7 @@ class DoctorCommand extends BaseCommand implements StructuredCommand
     private function row(string $name, string $status, string $value): void
     {
         $this->checks[] = ['group' => $this->group, 'name' => $name, 'status' => $status, 'value' => $value];
-        Output::current()->line(sprintf('  %s  %-30s %s', self::ICONS[$status], $name, $value));
+        Output::current()->line('  ' . self::ICONS[$status] . '  ' . Text::pad(Text::t($name), 30) . ' ' . $value);
     }
 
     private function report(bool $inProject): void
@@ -140,7 +141,7 @@ class DoctorCommand extends BaseCommand implements StructuredCommand
     private function checkExtension(string $ext): void
     {
         $loaded = extension_loaded($ext);
-        $this->row("ext/{$ext}", $loaded ? 'ok' : 'error', $loaded ? 'loaded' : 'missing');
+        $this->row("ext/{$ext}", $loaded ? 'ok' : 'error', $loaded ? Text::t('loaded') : Text::t('missing'));
     }
 
     /**
@@ -164,20 +165,20 @@ class DoctorCommand extends BaseCommand implements StructuredCommand
     private function checkFile(string $label, string $path): void
     {
         $exists = file_exists($path);
-        $this->row($label, $exists ? 'ok' : 'error', $exists ? 'found' : 'missing');
+        $this->row($label, $exists ? 'ok' : 'error', $exists ? Text::t('found') : Text::t('missing'));
     }
 
     private function checkDir(string $label, string $path): void
     {
         $exists = is_dir($path);
-        $this->row($label, $exists ? 'ok' : 'error', $exists ? 'found' : 'missing');
+        $this->row($label, $exists ? 'ok' : 'error', $exists ? Text::t('found') : Text::t('missing'));
     }
 
     private function checkComposer(): void
     {
         exec('composer --version 2>&1', $output, $code);
         $ok    = $code === 0;
-        $value = $ok ? trim((string) preg_replace('/^Composer version /', '', $output[0] ?? '')) : 'not found';
+        $value = $ok ? trim((string) preg_replace('/^Composer version /', '', $output[0] ?? '')) : Text::t('not found');
         $this->row('Composer', $ok ? 'ok' : 'error', $value);
     }
 
@@ -192,7 +193,7 @@ class DoctorCommand extends BaseCommand implements StructuredCommand
         }
         $latest = \LuanyCli\Support\UpdateChecker::newerThan((string) $version);
         if ($latest !== null) {
-            $this->row('luany/cli', 'update', "{$version} → {$latest} available (luany self-update)");
+            $this->row('luany/cli', 'update', Text::t('{version} → {latest} available (luany self-update)', ['version' => $version, 'latest' => $latest]));
             return;
         }
         $this->row('luany/cli', 'ok', (string) $version);
@@ -203,17 +204,17 @@ class DoctorCommand extends BaseCommand implements StructuredCommand
         try {
             $env = \LuanyCli\Support\EnvRepository::load($base);
         } catch (\LuanyCli\Support\EnvException $e) {
-            $this->row('database connection', 'error', '.env exists but is not readable');
+            $this->row('database connection', 'error', Text::t('.env exists but is not readable'));
             return;
         }
 
         if (!$env->hasFile() && !$env->has('DB_HOST') && !$env->has('DB_NAME') && !$env->has('DB_CONNECTION')) {
-            $this->row('database connection', 'error', '.env not found and no DB_* environment variables');
+            $this->row('database connection', 'error', Text::t('.env not found and no DB_* environment variables'));
             return;
         }
 
         $source = $env->isFromEnvironment('DB_HOST') || $env->isFromEnvironment('DB_NAME')
-            ? ' (from environment)'
+            ? Text::t(' (from environment)')
             : '';
 
         $driver  = \LuanyCli\Commands\MigrateBaseCommand::driver($env);
@@ -234,7 +235,7 @@ class DoctorCommand extends BaseCommand implements StructuredCommand
             } catch (\PDOException) {
                 $exists = false;
             }
-            $this->row('_migrations table', $exists ? 'ok' : 'warning', $exists ? 'found' : 'not found — run: luany migrate');
+            $this->row('_migrations table', $exists ? 'ok' : 'warning', $exists ? Text::t('found') : Text::t('not found — run: luany migrate'));
 
         } catch (\PDOException $e) {
             $this->row('database connection', 'error', $e->getMessage());
@@ -244,7 +245,7 @@ class DoctorCommand extends BaseCommand implements StructuredCommand
     private function checkWritable(string $label, string $path): void
     {
         $ok = is_dir($path) && is_writable($path);
-        $this->row($label, $ok ? 'ok' : 'error', $ok ? 'writable' : 'not writable');
+        $this->row($label, $ok ? 'ok' : 'error', $ok ? Text::t('writable') : Text::t('not writable'));
     }
 }
 

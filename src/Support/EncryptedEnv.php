@@ -27,7 +27,7 @@ final class EncryptedEnv
             } elseif ($arg === '--force') {
                 $options['force'] = true;
             } elseif (str_starts_with($arg, '--')) {
-                throw new \InvalidArgumentException("Unknown option [{$arg}].");
+                throw new \InvalidArgumentException(Text::t('Unknown option [{arg}].', ['arg' => $arg]));
             } else {
                 $options['rest'][] = $arg;
             }
@@ -42,12 +42,12 @@ final class EncryptedEnv
         if (!class_exists(self::CIPHER)) {
             $autoload = $base . '/vendor/autoload.php';
             if (!is_file($autoload)) {
-                throw new \RuntimeException('vendor/autoload.php not found. Run: composer install');
+                throw new \RuntimeException(Text::t('vendor/autoload.php not found. Run: composer install'));
             }
             require_once $autoload;
         }
         if (!class_exists(self::CIPHER)) {
-            throw new \RuntimeException('Encrypted environments need luany/framework 1.6 or later. Run: composer update luany/framework');
+            throw new \RuntimeException(Text::t('Encrypted environments need luany/framework 1.6 or later. Run: composer update luany/framework'));
         }
     }
 
@@ -82,7 +82,7 @@ final class EncryptedEnv
 
     public static function missingKey(string $environment): string
     {
-        return 'No key: pass --key=base64:… or set ' . (self::CIPHER)::keyVariable($environment) . ' (or LUANY_ENV_KEY).';
+        return Text::t('No key: pass --key=base64:… or set {variable} (or LUANY_ENV_KEY).', ['variable' => (self::CIPHER)::keyVariable($environment)]);
     }
 
     /**
@@ -95,7 +95,7 @@ final class EncryptedEnv
         $lines = $content === '' ? [] : explode("\n", rtrim(str_replace("\r\n", "\n", $content), "\n"));
         foreach ($pairs as $name => $value) {
             if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $name) !== 1) {
-                throw new \InvalidArgumentException("Invalid variable name [{$name}].");
+                throw new \InvalidArgumentException(Text::t('Invalid variable name [{name}].', ['name' => $name]));
             }
             $line = $name . '=' . self::quote($value);
             $found = false;

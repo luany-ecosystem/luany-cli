@@ -49,14 +49,14 @@ final class NameValidator
 
         if ($input === '' || !preg_match(self::CONVERTIBLE_PATTERN, $input)) {
             throw new InvalidNameException(
-                "Invalid {$label} [{$input}] — use StudlyCase letters and digits only (e.g. BlogPost, blog_post or blog-post)."
+                Text::t('Invalid {label} [{input}] — use StudlyCase letters and digits only (e.g. BlogPost, blog_post or blog-post).', ['label' => Text::t($label), 'input' => $input])
             );
         }
 
         $studly = implode('', array_map('ucfirst', preg_split('/[_-]/', $input) ?: []));
 
         if (!preg_match(self::CLASS_PATTERN, $studly)) {
-            throw new InvalidNameException("Invalid {$label} [{$input}].");
+            throw new InvalidNameException(Text::t('Invalid {label} [{input}].', ['label' => Text::t($label), 'input' => $input]));
         }
 
         return $studly;
@@ -88,10 +88,10 @@ final class NameValidator
         $lower = strtolower($name);
 
         if (in_array($lower, self::PHP_WORDS, true)) {
-            throw new InvalidNameException("Invalid {$label} [{$name}] — it is a reserved word in PHP. Use a more specific name (e.g. Course{$name}).");
+            throw new InvalidNameException(Text::t('Invalid {label} [{name}] — it is a reserved word in PHP. Use a more specific name (e.g. Course{name}).', ['label' => Text::t($label), 'name' => $name]));
         }
         if (in_array($lower, self::USED_NAMES, true)) {
-            throw new InvalidNameException("Invalid {$label} [{$name}] — the generated code already uses that name. Use a more specific one (e.g. Customer{$name}).");
+            throw new InvalidNameException(Text::t('Invalid {label} [{name}] — the generated code already uses that name. Use a more specific one (e.g. Customer{name}).', ['label' => Text::t($label), 'name' => $name]));
         }
 
         return $name;
@@ -108,12 +108,12 @@ final class NameValidator
         }
         $name = $class[1];
         if (in_array(strtolower($name), self::PHP_WORDS, true)) {
-            throw new InvalidNameException("Invalid class name [{$name}] — it is a reserved word in PHP. Use a more specific name (e.g. Course{$name}).");
+            throw new InvalidNameException(Text::t('Invalid class name [{name}] — it is a reserved word in PHP. Use a more specific name (e.g. Course{name}).', ['name' => $name]));
         }
         preg_match_all('/^use [\w\\\\]*?(\w+)(?: as (\w+))?;/m', $code, $imports, PREG_SET_ORDER);
         foreach ($imports as $import) {
             if (strcasecmp($import[2] ?? $import[1], $name) === 0) {
-                throw new InvalidNameException("Invalid class name [{$name}] — the generated code already uses that name. Use a more specific one (e.g. Customer{$name}).");
+                throw new InvalidNameException(Text::t('Invalid class name [{name}] — the generated code already uses that name. Use a more specific one (e.g. Customer{name}).', ['name' => $name]));
             }
         }
     }
@@ -152,7 +152,7 @@ final class NameValidator
         if ($segment === '' || $segment === '.' || $segment === '..'
             || str_contains($segment, '/') || str_contains($segment, '\\')
         ) {
-            throw new InvalidNameException("Invalid path segment [{$segment}] — '..', empty segments and separators are not allowed.");
+            throw new InvalidNameException(Text::t("Invalid path segment [{segment}] — '..', empty segments and separators are not allowed.", ['segment' => $segment]));
         }
 
         return self::className($segment, 'path segment');
@@ -165,13 +165,13 @@ final class NameValidator
     {
         if (!preg_match(self::COLUMN_PATTERN, $name)) {
             throw new InvalidNameException(
-                "Invalid field name [{$name}] — use lowercase letters, digits and underscores only (e.g. first_name)."
+                Text::t('Invalid field name [{name}] — use lowercase letters, digits and underscores only (e.g. first_name).', ['name' => $name])
             );
         }
 
         if (in_array($name, self::RESERVED_COLUMNS, true)) {
             throw new InvalidNameException(
-                "Field name [{$name}] is reserved — it is generated automatically."
+                Text::t('Field name [{name}] is reserved — it is generated automatically.', ['name' => $name])
             );
         }
 
@@ -184,9 +184,10 @@ final class NameValidator
     public static function fieldType(string $type, string $field = ''): string
     {
         if (!in_array($type, FieldParser::TYPES, true)) {
-            $for = $field !== '' ? " for field [{$field}]" : '';
             throw new InvalidNameException(
-                "Unknown field type [{$type}]{$for} — valid types: " . implode(', ', FieldParser::TYPES) . '.'
+                $field === ''
+                    ? Text::t('Unknown field type [{type}] — valid types: {types}.', ['type' => $type, 'types' => Portuguese::fieldTypes()])
+                    : Text::t('Unknown field type [{type}] for field [{field}] — valid types: {types}.', ['type' => $type, 'field' => $field, 'types' => Portuguese::fieldTypes()])
             );
         }
 
@@ -209,12 +210,12 @@ final class NameValidator
 
             if ($field['type'] === 'foreign' && !preg_match('/^[a-z][a-z0-9_]*_id$/', $field['name'])) {
                 throw new InvalidNameException(
-                    "Foreign field [{$field['name']}] must end in _id (e.g. category_id:foreign)."
+                    Text::t('Foreign field [{name}] must end in _id (e.g. category_id:foreign).', ['name' => $field['name']])
                 );
             }
 
             if (isset($seen[$field['name']])) {
-                throw new InvalidNameException("Duplicate field name [{$field['name']}].");
+                throw new InvalidNameException(Text::t('Duplicate field name [{name}].', ['name' => $field['name']]));
             }
             $seen[$field['name']] = true;
         }
@@ -229,7 +230,7 @@ final class NameValidator
     {
         if (!preg_match(self::MIGRATION_PATTERN, $name)) {
             throw new InvalidNameException(
-                "Invalid migration name [{$name}] — use snake_case (e.g. create_users_table)."
+                Text::t('Invalid migration name [{name}] — use snake_case (e.g. create_users_table).', ['name' => $name])
             );
         }
 
@@ -248,7 +249,7 @@ final class NameValidator
         foreach ($segments as $segment) {
             if (!preg_match(self::VIEW_SEGMENT_PATTERN, $segment)) {
                 throw new InvalidNameException(
-                    "Invalid view name [{$name}] — use dot-separated segments of letters, digits, '_' or '-' (e.g. pages.about)."
+                    Text::t("Invalid view name [{name}] — use dot-separated segments of letters, digits, '_' or '-' (e.g. pages.about).", ['name' => $name])
                 );
             }
         }

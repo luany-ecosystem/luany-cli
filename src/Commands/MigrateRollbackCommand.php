@@ -8,6 +8,7 @@ use Luany\Database\Migration\MigrationRunner;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
+use LuanyCli\Support\Text;
 
 class MigrateRollbackCommand extends MigrateBaseCommand implements StructuredCommand
 {
@@ -26,11 +27,13 @@ class MigrateRollbackCommand extends MigrateBaseCommand implements StructuredCom
     /** Shown by `luany migrate:rollback --help` (see Application). */
     public function help(): string
     {
-        return "\n  " . self::USAGE . "\n\n"
-            . "  Rolls back the last migration batch.\n\n"
-            . "  Options:\n"
-            . "    --step=N   Roll back the last N migrations instead (newest first, across batches)\n"
-            . "    --dry-run  Show what would be rolled back; nothing changes\n\n";
+        return "\n  " . Text::t(self::USAGE) . "\n\n" . Text::t(<<<'TEXT'
+              Rolls back the last migration batch.
+
+              Options:
+                --step=N   Roll back the last N migrations instead (newest first, across batches)
+                --dry-run  Show what would be rolled back; nothing changes
+            TEXT) . "\n\n";
     }
 
     /** @param array<int, string> $args */
@@ -122,11 +125,11 @@ class MigrateRollbackCommand extends MigrateBaseCommand implements StructuredCom
             } elseif ($arg === '--step') {
                 $value = $args[++$i] ?? '';
             } else {
-                throw new \InvalidArgumentException("Unknown option [{$arg}]. " . self::USAGE);
+                throw new \InvalidArgumentException(Text::t('Unknown option [{arg}].', ['arg' => $arg]) . ' ' . Text::t(self::USAGE));
             }
 
             if (preg_match('/^[1-9]\d*$/', $value) !== 1) {
-                throw new \InvalidArgumentException('--step must be a positive integer. ' . self::USAGE);
+                throw new \InvalidArgumentException(Text::t('--step must be a positive integer.') . ' ' . Text::t(self::USAGE));
             }
 
             $step = (int) $value;

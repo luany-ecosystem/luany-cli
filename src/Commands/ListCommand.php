@@ -39,11 +39,7 @@ class ListCommand extends BaseCommand
         $rows = [];
         foreach ($commands as $command) {
             $alias = $pt ? Portuguese::commandAlias($command->name()) : null;
-            $description = $pt ? $text->text('cmd.' . $command->name()) : $command->description();
-            if ($description === 'cmd.' . $command->name()) {
-                $description = $command->description();
-            }
-            $rows[] = [$alias ?? $command->name(), $alias !== null ? $command->name() : '', $description];
+            $rows[] = [$alias ?? $command->name(), $alias !== null ? $command->name() : '', $text->describe($command)];
         }
 
         $nameWidth  = max(array_map(fn (array $r): int => mb_strlen($r[0]), $rows));

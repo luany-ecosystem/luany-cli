@@ -13,6 +13,7 @@ final class Portuguese
     /** Portuguese command => English command. */
     public const COMMANDS = [
         'novo'                 => 'new',
+        'listar'               => 'list',
         'servir'               => 'serve',
         'criar:controlador'    => 'make:controller',
         'criar:modelo'         => 'make:model',
@@ -72,6 +73,54 @@ final class Portuguese
         'estrangeira'  => 'foreign',
         'chave'        => 'foreign',
     ];
+
+    /** What the usage of a command calls its arguments. */
+    private const ARGUMENTS = [
+        '<ControllerName>' => '<Nome>', '<ModelName>' => '<Nome>', '<MiddlewareName>' => '<Nome>', '<ProviderName>' => '<Nome>',
+        '<RequestName>' => '<Nome>', '<TestName>' => '<Nome>', '<FeatureName>' => '<Nome>', '<Name>' => '<Nome>', '<name>' => '<nome>',
+        '<Model>' => '<Modelo>', '<migration_name>' => '<nome_da_migracao>', '[field:type …]' => '[campo:tipo …]',
+        '<id|all>' => '<id|todos>', 'title:string body:text?' => 'titulo:texto resumo:texto_longo?',
+    ];
+
+    /** "luany make:model <ModelName>" → "luany criar:modelo <Nome>" in a text for the developer. */
+    public static function commands(string $text): string
+    {
+        $text = (string) preg_replace_callback(
+            '/\bluany ([a-z]+(?:[:-][a-z]+)?)(?![\w:\/-])/',
+            static fn (array $m): string => 'luany ' . (self::commandAlias($m[1]) ?? $m[1]),
+            $text,
+        );
+
+        return strtr($text, self::ARGUMENTS);
+    }
+
+    /**
+     * The field types to choose from, with their names in the project's language.
+     *
+     * @return array<string, string> name => what it is for
+     */
+    public static function fieldTypeChoices(): array
+    {
+        $choices = [];
+        foreach (FieldParser::TYPE_DESCRIPTIONS as $type => $description) {
+            $choices[self::shownType($type)] = Text::t($description);
+        }
+
+        return $choices;
+    }
+
+    /** "string" as the developer writes it: "texto" in a Portuguese project. */
+    public static function shownType(string $type): string
+    {
+        $pt = \LuanyCli\Output\Output::current()->text->language === 'pt';
+
+        return $pt ? (array_search($type, self::FIELD_TYPES, true) ?: $type) : $type;
+    }
+
+    public static function fieldTypes(): string
+    {
+        return implode(', ', array_map(self::shownType(...), FieldParser::TYPES));
+    }
 
     /** The Portuguese alias of an English command, or null. */
     public static function commandAlias(string $english): ?string

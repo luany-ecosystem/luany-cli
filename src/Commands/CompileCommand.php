@@ -7,6 +7,7 @@ use LuanyCli\Env;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
+use LuanyCli\Support\Text;
 
 /**
  * compile — .lphp (PHP em português, luany/lphp) → .php next to each file.
@@ -143,8 +144,9 @@ class CompileCommand extends BaseCommand implements StructuredCommand
             $hookClass = self::HOOK;
             $state     = $hookClass::install($base);
             $out->data(['hook' => $state]);
-            if ($state === 'installed' || $state === 'updated') {
-                $out->line("  \033[32m✓\033[0m  pre-commit hook {$state} (.git/hooks/pre-commit)");
+            $done = ['installed' => Text::t('pre-commit hook installed'), 'updated' => Text::t('pre-commit hook updated')][$state] ?? null;
+            if ($done !== null) {
+                $out->line("  \033[32m✓\033[0m  " . $done . " (.git/hooks/pre-commit)");
             }
         }
 

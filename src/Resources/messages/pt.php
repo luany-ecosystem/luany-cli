@@ -14,7 +14,7 @@ return [
     'LUANY-MAKE-004' => 'Seria criado :path (simulação, nada foi escrito)',
     'LUANY-MAKE-005' => 'Não foi possível escrever :path.',
     'LUANY-MAKE-006' => 'A criar a funcionalidade [:name]…',
-    'LUANY-MAKE-007' => 'Ainda nenhuma migração cria [:table] — crie-a antes de correr migrate (chave estrangeira).',
+    'LUANY-MAKE-007' => 'Ainda nenhuma migração cria [:table] — crie-a antes de correr luany migrar (chave estrangeira).',
     'LUANY-MAKE-008' => 'A migração já existe — ignorada: :path',
     'LUANY-MAKE-009' => 'Rotas disponíveis:',
 
@@ -24,7 +24,7 @@ return [
     'LUANY-ROUTE-004' => 'Nenhuma rota registada.',
     'LUANY-ROUTE-005' => ':count rota(s) registada(s).',
 
-    'LUANY-VIEW-001' => 'O view:check precisa do luany/lte >= 1.2 neste projeto.',
+    'LUANY-VIEW-001' => 'O vista:verificar precisa do luany/lte >= 1.2 neste projeto.',
     'LUANY-VIEW-002' => 'Pasta de vistas não encontrada: :path',
     'LUANY-VIEW-003' => ':errors de :count vista(s) com erros.',
     'LUANY-VIEW-004' => 'A verificar :count vista(s) em :path/',
@@ -65,7 +65,7 @@ return [
     'LUANY-MIGRATE-011' => 'Todas as tabelas apagadas.',
     'LUANY-MIGRATE-012' => 'Apagaria todas as tabelas e correria :count migração(ões) (simulação, nada alterado).',
     'LUANY-MIGRATE-013' => 'Cancelado.',
-    'LUANY-MIGRATE-014' => 'O migrate:fresh apaga TODAS as tabelas: passe --force (ou --dry-run) quando não é possível perguntar.',
+    'LUANY-MIGRATE-014' => 'O migrar:recriar apaga TODAS as tabelas: passe --force (ou --dry-run) quando não é possível perguntar.',
     'LUANY-MIGRATE-015' => 'A migração falhou: :message',
 
     'LUANY-APP-001' => 'bootstrap/app.php não encontrado: isto é um projeto Luany?',
@@ -172,6 +172,9 @@ return [
     'cmd.compile' => 'Compilar os ficheiros .lphp (PHP em português) para .php',
     'cmd.ai:context' => 'Escrever o AGENTS.md (e o CLAUDE.md) para assistentes de código',
     'cmd.env:set' => 'Definir valores num ficheiro de ambiente cifrado (CHAVE=VALOR …)',
+
+    'cmd.optimize' => 'Guardar em cache o ambiente, a configuração, as rotas e uma lista de pré-carregamento (produção; --allow-decrypted)',
+    'cmd.optimize:clear' => 'Apagar as caches escritas por otimizar (ambiente, configuração, rotas, pré-carregamento)',
 
     'LUANY-CLI-009' => 'Utilização:',
     'LUANY-CLI-010' => 'Comandos (o nome inglês também funciona):',

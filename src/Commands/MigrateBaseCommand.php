@@ -7,6 +7,7 @@ use LuanyCli\Env;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Support\EnvException;
 use LuanyCli\Support\EnvRepository;
+use LuanyCli\Support\Text;
 
 /**
  * MigrateBaseCommand
@@ -134,7 +135,7 @@ abstract class MigrateBaseCommand extends BaseCommand
                 return new \PDO($dsn, $env->get('DB_USER', 'root'), $env->get('DB_PASS', ''), $options);
 
             default:
-                throw new \InvalidArgumentException("Unsupported DB_CONNECTION [{$driver}] — use sqlite, mysql or pgsql.");
+                throw new \InvalidArgumentException(Text::t('Unsupported DB_CONNECTION [{driver}] — use sqlite, mysql or pgsql.', ['driver' => $driver]));
         }
     }
 

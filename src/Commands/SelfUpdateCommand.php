@@ -5,6 +5,7 @@ namespace LuanyCli\Commands;
 use LuanyCli\BaseCommand;
 use LuanyCli\Support\UpdateChecker;
 use LuanyCli\WelcomeMessage;
+use LuanyCli\Support\Text;
 
 /**
  * self-update — update the globally installed luany/cli with Composer.
@@ -36,25 +37,25 @@ class SelfUpdateCommand extends BaseCommand
         $latest  = UpdateChecker::latest(refresh: true);
 
         if ($latest !== null && $current !== 'unknown' && version_compare($latest, ltrim($current, 'v'), '<=')) {
-            echo "\n  \033[32m✓\033[0m  luany/cli {$current} is the latest version.\n\n";
+            echo "\n  \033[32m✓\033[0m  " . Text::t('luany/cli {current} is the latest version.', ['current' => $current]) . "\n\n";
             return;
         }
 
         $local = self::projectInstall(dirname(__DIR__, 2));
         if ($local !== null) {
-            echo "\n  \033[33m→\033[0m  This luany is installed in the project at {$local}.\n"
-                . "     Update it with: \033[36mcomposer update luany/cli\033[0m\n\n";
+            echo "\n  \033[33m→\033[0m  " . Text::t('This luany is installed in the project at {local}.', ['local' => $local]) . "\n"
+                . "     " . Text::t("Update it with: \033[36mcomposer update luany/cli\033[0m") . "\n\n";
             return;
         }
 
-        echo "\n  \033[36m→\033[0m  Updating luany/cli " . ($latest !== null ? "to {$latest} " : '') . "with Composer…\n\n";
+        echo "\n  \033[36m→\033[0m  " . Text::t('Updating luany/cli with Composer…') . ($latest !== null ? " ({$latest})" : '') . "\n\n";
         passthru('composer global update luany/cli --with-all-dependencies', $code);
 
         if ($code !== 0) {
-            echo "\n  \033[31m✗\033[0m  Composer failed. Run it yourself: \033[36mcomposer global update luany/cli\033[0m\n\n";
+            echo "\n  \033[31m✗\033[0m  " . Text::t("Composer failed. Run it yourself: \033[36mcomposer global update luany/cli\033[0m") . "\n\n";
             exit(1);
         }
-        echo "\n  \033[32m✓\033[0m  Done. Run \033[36mluany\033[0m to see the new version.\n\n";
+        echo "\n  \033[32m✓\033[0m  " . Text::t("Done. Run \033[36mluany\033[0m to see the new version.") . "\n\n";
     }
 
     /**

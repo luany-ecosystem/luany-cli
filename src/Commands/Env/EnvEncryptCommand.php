@@ -5,6 +5,7 @@ namespace LuanyCli\Commands\Env;
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
 use LuanyCli\Support\EncryptedEnv;
+use LuanyCli\Support\Text;
 
 /**
  * env:encrypt [--env=production] [--key=base64:…] [--force]
@@ -41,11 +42,11 @@ class EnvEncryptCommand extends BaseCommand
 
             $source = EncryptedEnv::plainPath($base, $o['env']);
             if (!is_file($source)) {
-                throw new \RuntimeException(basename($source) . ' not found — nothing to encrypt.');
+                throw new \RuntimeException(Text::t('{file} not found — nothing to encrypt.', ['file' => basename($source)]));
             }
             $target = EncryptedEnv::encryptedPath($base, $o['env']);
             if (is_file($target) && !$o['force']) {
-                throw new \RuntimeException(basename($target) . ' already exists. Use luany env:edit / env:set, or --force to replace it.');
+                throw new \RuntimeException(Text::t('{file} already exists. Use luany env:edit / env:set, or --force to replace it.', ['file' => basename($target)]));
             }
 
             $key = EncryptedEnv::key($o['key'], $o['env']);
@@ -60,11 +61,11 @@ class EnvEncryptCommand extends BaseCommand
 
         echo "\n  \033[32m✓\033[0m  " . basename($source) . ' → ' . basename($target) . "\n";
         if ($generated) {
-            echo "\n  \033[33mKey\033[0m  {$key}\n\n"
-                . "     Store it in a password manager — it is shown only once and cannot be recovered.\n"
-                . "     On the server or in CI secrets: \033[36m" . $cipher::keyVariable($o['env']) . "={$key}\033[0m\n";
+            echo "\n  \033[33m" . Text::t('Key') . "\033[0m  {$key}\n\n"
+                . "     " . Text::t('Store it in a password manager — it is shown only once and cannot be recovered.') . "\n"
+                . "     " . Text::t('On the server or in CI secrets:') . " \033[36m" . $cipher::keyVariable($o['env']) . "={$key}\033[0m\n";
         }
-        echo "\n     " . basename($target) . ' can be committed. Keep ' . basename($source) . " out of git (or delete it).\n\n";
+        echo "\n     " . Text::t('{encrypted} can be committed. Keep {plain} out of git (or delete it).', ['encrypted' => basename($target), 'plain' => basename($source)]) . "\n\n";
 
         return 0;
     }

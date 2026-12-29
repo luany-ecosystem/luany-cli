@@ -443,6 +443,8 @@ luany/database ≥ 1.3 and luany/framework ≥ 1.2.
 
 Every command has a Portuguese name (`luany criar:controlador`, `luany migrar`, `luany rota:listar`…); the English names keep working. With `LUANY_DEV_LANGUAGE=pt`, messages and `luany list` are in Portuguese.
 
+Outside a project, `luany novo` answers in Portuguese, and so does every command when the system language is Portuguese. `luany ajuda <comando>` explains a command.
+
 With `LUANY_SYNTAX=pt` the generators write Portuguese views; with `luany/pt` installed too, the PHP is Portuguese:
 
 ```bash

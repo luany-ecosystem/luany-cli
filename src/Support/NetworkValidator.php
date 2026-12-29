@@ -35,7 +35,7 @@ final class NetworkValidator
         }
 
         throw new \InvalidArgumentException(
-            "Invalid host [{$host}] — use a host name (localhost), an IPv4 address (127.0.0.1) or a bracketed IPv6 address ([::1])."
+            Text::t('Invalid host [{host}] — use a host name (localhost), an IPv4 address (127.0.0.1) or a bracketed IPv6 address ([::1]).', ['host' => $host])
         );
     }
 
@@ -50,7 +50,7 @@ final class NetworkValidator
 
         if (!preg_match('/^[0-9]{1,5}$/', $value) || (int) $value < 1 || (int) $value > 65535) {
             throw new \InvalidArgumentException(
-                "Invalid {$label} [{$port}] — expected an integer between 1 and 65535."
+                Text::t('Invalid {label} [{port}] — expected an integer between 1 and 65535.', ['label' => Text::t($label), 'port' => $port])
             );
         }
 

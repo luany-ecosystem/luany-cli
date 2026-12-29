@@ -8,6 +8,7 @@ use LuanyCli\Env;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
+use LuanyCli\Support\Text;
 
 class MigrateFreshCommand extends MigrateBaseCommand implements StructuredCommand
 {
@@ -43,7 +44,7 @@ class MigrateFreshCommand extends MigrateBaseCommand implements StructuredComman
                 throw new CommandError('LUANY-MIGRATE-014');
             }
             echo "\n";
-            if (!$this->console()->confirm("\033[33m⚠\033[0m  This drops ALL tables. Continue?", false)) {
+            if (!$this->console()->confirm("\033[33m⚠\033[0m  " . Text::t('This drops ALL tables. Continue?'), false)) {
                 $out->say('LUANY-MIGRATE-013', [], 'info');
                 return;
             }

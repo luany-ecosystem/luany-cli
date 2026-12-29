@@ -11,6 +11,7 @@ use LuanyCli\Env;
 use LuanyCli\Support\InvalidNameException;
 use LuanyCli\Support\MigrationFinder;
 use LuanyCli\Support\NameValidator;
+use LuanyCli\Support\Text;
 
 class MakeMigrationCommand extends BaseCommand implements StructuredCommand
 {
@@ -47,7 +48,7 @@ class MakeMigrationCommand extends BaseCommand implements StructuredCommand
         $existing = MigrationFinder::find($dir, $name);
         if ($existing !== null) {
             throw new InvalidNameException(
-                "A migration named [{$name}] already exists: database/migrations/{$existing}"
+                Text::t('A migration named [{name}] already exists: database/migrations/{existing}', ['name' => $name, 'existing' => $existing])
             );
         }
 

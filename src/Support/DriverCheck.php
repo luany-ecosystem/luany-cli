@@ -56,10 +56,12 @@ final class DriverCheck
         $version   = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
         $packages  = self::PACKAGES[$driver];
 
-        return "PHP's {$extension} extension is not installed (needed for DB_CONNECTION={$driver}).\n"
-            . "     Ubuntu / Debian:  sudo apt install php{$version}-{$packages['debian']}\n"
-            . "     Fedora / RHEL:    sudo dnf install php-{$packages['fedora']}\n"
-            . "     Windows:          enable extension={$extension} in php.ini\n"
-            . "     macOS (Homebrew): included in the php formula";
+        return Text::t(<<<'TEXT'
+            PHP's {extension} extension is not installed (needed for DB_CONNECTION={driver}).
+                 Ubuntu / Debian:  sudo apt install php{version}-{debian}
+                 Fedora / RHEL:    sudo dnf install php-{fedora}
+                 Windows:          enable extension={extension} in php.ini
+                 macOS (Homebrew): included in the php formula
+            TEXT, ['extension' => $extension, 'driver' => $driver, 'version' => $version] + $packages);
     }
 }

@@ -126,7 +126,7 @@ class StructuredOutputTest extends TestCase
         $this->assertSame('Vista criada: views/pages/sobre.lte', $r['messages'][0]['text']);
 
         [, $out] = $this->luany('make:controller');
-        $this->assertStringContainsString('Utilização: luany make:controller <ControllerName>', $out);
+        $this->assertStringContainsString('Utilização: luany criar:controlador <Nome>', $out);
     }
 
     public function test_feature_dry_run_plans_every_file(): void

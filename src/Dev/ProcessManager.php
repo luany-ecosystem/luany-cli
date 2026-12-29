@@ -3,6 +3,7 @@
 namespace LuanyCli\Dev;
 
 use LuanyCli\Support\NetworkValidator;
+use LuanyCli\Support\Text;
 
 /**
  * ProcessManager
@@ -66,7 +67,7 @@ class ProcessManager
 
         if ($port === $wsPort) {
             throw new \InvalidArgumentException(
-                "The PHP server port and the WebSocket port must differ (both are {$port})."
+                Text::t('The PHP server port and the WebSocket port must differ (both are {port}).', ['port' => $port])
             );
         }
 
@@ -116,12 +117,12 @@ class ProcessManager
 
         $this->running = false;
 
-        echo "\n  \033[33m⚠\033[0m  Shutting down LDE...\n";
+        echo "\n  \033[33m⚠\033[0m  " . Text::t('Shutting down LDE...') . "\n";
 
         $this->kill($this->phpProcess,  'PHP server');
         $this->kill($this->nodeProcess, 'Node watcher');
 
-        echo "  \033[32m✓\033[0m  Done.\n\n";
+        echo "  \033[32m✓\033[0m  " . Text::t('Done.') . "\n\n";
 
         $this->terminate($exitCode);
     }
@@ -151,7 +152,7 @@ class ProcessManager
                 $code = $this->exitCodeOf($this->{$prop});
 
                 if ($code !== null) {
-                    echo "\n  \033[31m✗\033[0m  {$label} stopped unexpectedly (exit code {$code}).\n";
+                    echo "\n  \033[31m✗\033[0m  " . Text::t('{label} stopped unexpectedly (exit code {code}).', ['label' => Text::t($label), 'code' => $code]) . "\n";
                     // An unexpected stop is a failure even if the child exited with 0.
                     $this->shutdown($code !== 0 ? $code : 1);
                     return;
@@ -179,8 +180,7 @@ class ProcessManager
         if ($socket !== false) {
             fclose($socket);
             throw new \RuntimeException(
-                "Port {$port} is already in use on {$host}.\n"
-                . "  Stop the process using it, or run:\n"
+                Text::t("Port {port} is already in use on {host}.\n  Stop the process using it, or run:", ['port' => $port, 'host' => $host]) . "\n"
                 . "  \033[36mluany dev {$host} " . ($port !== 8000 ? $port : '8080') . "\033[0m\n"
             );
         }
@@ -201,8 +201,8 @@ class ProcessManager
 
         if (!is_dir($publicDir)) {
             throw new \RuntimeException(
-                "Public directory not found: {$publicDir}\n"
-                . "  Expected a valid Luany project structure.\n"
+                Text::t('Public directory not found: {publicDir}', ['publicDir' => $publicDir]) . "\n"
+                . "  " . Text::t('Expected a valid Luany project structure.') . "\n"
             );
         }
 
@@ -225,7 +225,7 @@ class ProcessManager
 
         if ($process === false) {
             throw new \RuntimeException(
-                "Failed to start PHP server on {$host}:{$port}."
+                Text::t('Failed to start PHP server on {host}:{port}.', ['host' => $host, 'port' => $port])
             );
         }
 

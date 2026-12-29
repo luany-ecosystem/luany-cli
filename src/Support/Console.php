@@ -46,7 +46,7 @@ final class Console
 
     public function confirm(string $question, bool $default = true): bool
     {
-        $hint = $default ? '[Y/n]' : '[y/N]';
+        $hint = Text::t($default ? '[Y/n]' : '[y/N]');
 
         while (true) {
             $this->write("  {$question} " . $this->dim($hint) . ': ');
@@ -64,7 +64,7 @@ final class Console
                 return false;
             }
 
-            $this->error('Please answer yes or no.');
+            $this->error(Text::t('Please answer yes or no.'));
         }
     }
 
@@ -84,7 +84,7 @@ final class Console
         }
 
         while (true) {
-            $this->write('  ' . $this->dim("Choose 1-" . count($keys) . " or a name [{$default}]") . ': ');
+            $this->write('  ' . $this->dim(Text::t('Choose 1-{count} or a name [{default}]', ['count' => count($keys), 'default' => $default])) . ': ');
             $answer = $this->readLine();
 
             if ($answer === null || $answer === '') {
@@ -97,7 +97,7 @@ final class Console
                 return strtolower($answer);
             }
 
-            $this->error("Unknown option [{$answer}].");
+            $this->error(Text::t('Unknown option [{answer}].', ['answer' => $answer]));
         }
     }
 
