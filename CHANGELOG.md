@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.21.0] — 2026-12-29
 
 ### Added
 - `cache:clear` also forgets the values kept by `cache()` (luany/framework 1.19), in `storage/cache/data` or `CACHE_PATH`.
