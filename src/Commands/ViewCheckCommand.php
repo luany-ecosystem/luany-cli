@@ -7,6 +7,7 @@ use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
 use LuanyCli\Env;
+use LuanyCli\Support\Text;
 
 /**
  * luany view:check
@@ -158,7 +159,7 @@ class ViewCheckCommand extends BaseCommand implements StructuredCommand
 
         $source = file_get_contents($file);
         if ($source === false) {
-            throw new \RuntimeException('Cannot read the file.');
+            throw new \RuntimeException(Text::t('Cannot read the file.'));
         }
 
         $compiler = $engine->getCompiler();
@@ -200,8 +201,8 @@ class ViewCheckCommand extends BaseCommand implements StructuredCommand
                 }
             } catch (\Throwable $e) {
                 if (!$quiet) {
-                    echo "  \033[33m⚠\033[0m  Could not boot the application ({$e->getMessage()}).\n"
-                        . "     Checking without directives registered by your providers.\n";
+                    echo "  \033[33m⚠\033[0m  " . Text::t('Could not boot the application ({error}).', ['error' => $e->getMessage()]) . "\n"
+                        . "     " . Text::t('Checking without directives registered by your providers.') . "\n";
                 }
             }
         }
@@ -265,19 +266,19 @@ class ViewCheckCommand extends BaseCommand implements StructuredCommand
             if (str_starts_with($arg, '--path=')) {
                 $path = substr($arg, 7);
                 if ($path === '' || str_contains($path, '..')) {
-                    throw new \InvalidArgumentException('Invalid --path: use a directory inside the project (e.g. --path=views).');
+                    throw new \InvalidArgumentException(Text::t('Invalid --path: use a directory inside the project (e.g. --path=views).'));
                 }
                 $options['path'] = $path;
             } elseif (str_starts_with($arg, '--format=')) {
                 $format = substr($arg, 9);
                 if (!in_array($format, ['text', 'github'], true)) {
-                    throw new \InvalidArgumentException('Invalid --format: use text or github.');
+                    throw new \InvalidArgumentException(Text::t('Invalid --format: use text or github.'));
                 }
                 $options['format'] = $format;
             } elseif ($arg === '--no-app') {
                 $options['no-app'] = true;
             } else {
-                throw new \InvalidArgumentException("Unknown option [{$arg}]. Usage: luany view:check [--path=views] [--format=github] [--no-app]");
+                throw new \InvalidArgumentException(Text::t('Unknown option [{arg}].', ['arg' => $arg]) . ' ' . Text::t('Usage: luany view:check [--path=views] [--format=github] [--no-app]'));
             }
         }
 

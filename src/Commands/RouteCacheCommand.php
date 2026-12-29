@@ -4,6 +4,7 @@ namespace LuanyCli\Commands;
 
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
+use LuanyCli\Support\Text;
 
 /**
  * route:cache — compile the route table into storage/cache/routes.php.
@@ -43,11 +44,11 @@ class RouteCacheCommand extends BaseCommand
         $base = rtrim($base, '/\\');
 
         if (!is_file($base . '/vendor/autoload.php')) {
-            echo "\n  \033[31m✗\033[0m  vendor/autoload.php not found. Run: composer install\n\n";
+            echo "\n  \033[31m✗\033[0m  " . Text::t('vendor/autoload.php not found. Run: composer install') . "\n\n";
             return 1;
         }
         if (!is_file($base . '/bootstrap/app.php')) {
-            echo "\n  \033[31m✗\033[0m  bootstrap/app.php not found — is this a Luany project?\n\n";
+            echo "\n  \033[31m✗\033[0m  " . Text::t('bootstrap/app.php not found — is this a Luany project?') . "\n\n";
             return 1;
         }
 
@@ -63,24 +64,24 @@ class RouteCacheCommand extends BaseCommand
             $app = (static fn (string $file) => require $file)($base . '/bootstrap/app.php');
             $kernel = is_object($app) && method_exists($app, 'make') ? $app->make('Luany\\Framework\\Http\\Kernel') : null;
             if (!is_object($kernel) || !method_exists($kernel, 'routeCachePath')) {
-                throw new \RuntimeException('route:cache needs luany/framework 1.4 or later (composer update luany/framework).');
+                throw new \RuntimeException(Text::t('route:cache needs luany/framework 1.4 or later (composer update luany/framework).'));
             }
             $kernel->boot();
             $path = $kernel->routeCachePath();
         } catch (\Throwable $e) {
             self::endBuffers($level);
-            echo "\n  \033[31m✗\033[0m  Could not boot the application: {$e->getMessage()}\n\n";
+            echo "\n  \033[31m✗\033[0m  " . Text::t('Could not boot the application: {error}', ['error' => $e->getMessage()]) . "\n\n";
             return 1;
         }
         self::endBuffers($level);
 
         if ($path === null) {
-            echo "\n  \033[33m→\033[0m  The route cache is disabled in your HTTP Kernel (\$routeCacheFile = '').\n\n";
+            echo "\n  \033[33m→\033[0m  " . Text::t("The route cache is disabled in your HTTP Kernel (\$routeCacheFile = '').") . "\n\n";
             return 1;
         }
         if ($path !== $default && is_file($path)) {
             @unlink($path);
-            echo "\n  \033[33m→\033[0m  Routes were loaded from an existing cache at {$path}; it was removed. Run route:cache again.\n\n";
+            echo "\n  \033[33m→\033[0m  " . Text::t('Routes were loaded from an existing cache at {path}; it was removed. Run route:cache again.', ['path' => $path]) . "\n\n";
             return 1;
         }
 
@@ -88,14 +89,14 @@ class RouteCacheCommand extends BaseCommand
             \Luany\Core\Routing\Route::cache($path);
         } catch (\RuntimeException $e) {
             echo "\n  \033[31m✗\033[0m  {$e->getMessage()}\n"
-                . "     Move closure actions to controllers (or Route::view()) to cache the routes.\n\n";
+                . "     " . Text::t('Move closure actions to controllers (or Route::view()) to cache the routes.') . "\n\n";
             return 1;
         }
 
         $count  = count(\Luany\Core\Routing\Route::getRoutes());
         $shown  = str_starts_with($path, $base . '/') ? substr($path, strlen($base) + 1) : $path;
-        echo "\n  \033[32m✓\033[0m  Routes cached ({$count} route" . ($count === 1 ? '' : 's') . ") → {$shown}\n"
-            . "     Run \033[36mluany route:clear\033[0m after changing routes.\n\n";
+        echo "\n  \033[32m✓\033[0m  " . Text::t($count === 1 ? 'Routes cached (1 route)' : 'Routes cached ({count} routes)', ['count' => $count]) . " → {$shown}\n"
+            . "     " . Text::t("Run \033[36mluany route:clear\033[0m after changing routes.") . "\n\n";
 
         return 0;
     }

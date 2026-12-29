@@ -5,6 +5,7 @@ namespace LuanyCli\Commands\Env;
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
 use LuanyCli\Support\EncryptedEnv;
+use LuanyCli\Support\Text;
 
 /**
  * env:decrypt [--env=production] [--key=base64:…] [--force]
@@ -39,12 +40,12 @@ class EnvDecryptCommand extends BaseCommand
 
             $source = EncryptedEnv::encryptedPath($base, $o['env']);
             if (!is_file($source)) {
-                throw new \RuntimeException(basename($source) . ' not found.');
+                throw new \RuntimeException(Text::t('{file} not found.', ['file' => basename($source)]));
             }
             $key = EncryptedEnv::key($o['key'], $o['env']) ?? throw new \RuntimeException(EncryptedEnv::missingKey($o['env']));
             $target = EncryptedEnv::plainPath($base, $o['env'], mustExist: false);
             if (is_file($target) && !$o['force']) {
-                throw new \RuntimeException(basename($target) . ' already exists. Use --force to overwrite it.');
+                throw new \RuntimeException(Text::t('{file} already exists. Use --force to overwrite it.', ['file' => basename($target)]));
             }
 
             $plain = $cipher::decrypt((string) file_get_contents($source), $key, $o['env']);
@@ -55,7 +56,7 @@ class EnvDecryptCommand extends BaseCommand
             return 1;
         }
 
-        echo "\n  \033[32m✓\033[0m  " . basename($source) . ' → ' . basename($target) . "  \033[33m(plain text — keep it out of git)\033[0m\n\n";
+        echo "\n  \033[32m✓\033[0m  " . basename($source) . ' → ' . basename($target) . "  \033[33m" . Text::t('(plain text — keep it out of git)') . "\033[0m\n\n";
 
         return 0;
     }

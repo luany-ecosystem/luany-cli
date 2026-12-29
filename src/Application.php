@@ -41,7 +41,9 @@ use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
 use LuanyCli\Support\ProjectFinder;
+use LuanyCli\Support\Portuguese;
 use LuanyCli\Support\ProjectSettings;
+use LuanyCli\Support\Text;
 
 class Application
 {
@@ -60,10 +62,23 @@ class Application
         $dryRun = in_array('--dry-run', $args, true);
         $args   = array_values(array_filter($args, fn (string $a): bool => $a !== '--json' && $a !== '--dry-run'));
 
+        if (in_array($commandName, ['--version', '-V'], true)) {
+            echo 'luany/cli ' . WelcomeMessage::resolveVersion() . "\n";
+            exit(0);
+        }
+
+        $language = self::language($commandName);
         if (!$commandName || $commandName === '--help' || $commandName === '-h') {
+            Output::begin(new Output(language: $language));
             WelcomeMessage::print();
             $registry->get('list')->handle([]);
             exit(0);
+        }
+
+        // luany help make:model = luany make:model --help
+        if (in_array($commandName, ['help', 'ajuda'], true)) {
+            $commandName = $args[0] ?? 'list';
+            $args        = isset($args[0]) ? ['--help'] : [];
         }
 
         $command = $registry->get($commandName);
@@ -71,13 +86,16 @@ class Application
             command:  $command?->name() ?? $commandName,
             json:     $json,
             dryRun:   $dryRun,
-            language: ProjectSettings::devLanguage(BASE_DIR), // @phpstan-ignore constant.notFound
+            language: $language,
         ));
 
         if (!$command) {
-            self::finish($output, new CommandError('LUANY-CLI-004', ['command' => $commandName]), function () use ($registry): void {
-                $registry->get('list')->handle([]);
-            });
+            $near = $registry->nearest($commandName);
+            self::finish(
+                $output,
+                new CommandError('LUANY-CLI-004', ['command' => $commandName], $near === null ? null : Text::t('Did you mean: {command}', ['command' => "luany {$near}"])),
+                $near !== null ? null : static fn () => $registry->get('list')?->handle([]),
+            );
         }
 
         // A command that does not report through Output yet must never run
@@ -91,7 +109,7 @@ class Application
         if (in_array('--help', $args, true) || in_array('-h', $args, true)) {
             echo method_exists($command, 'help')
                 ? $command->help()
-                : "\n  luany {$command->name()}\n\n  {$command->description()}\n\n";
+                : "\n  " . $output->text->commands("luany {$command->name()}") . "\n\n  " . $output->text->describe($command) . "\n\n";
             exit(0);
         }
 
@@ -130,7 +148,7 @@ class Application
         if ($error !== null) {
             fwrite(STDERR, "\n  \033[31m✗\033[0m  " . $output->text->text($error->messageCode, $error->params) . "\n");
             if ($error->hint !== null) {
-                fwrite(STDERR, "     \033[2m{$error->hint}\033[0m\n");
+                fwrite(STDERR, "     \033[2m" . $output->text->commands($error->hint) . "\033[0m\n");
             }
             fwrite(STDERR, "\n");
             if ($afterError !== null) {
@@ -140,6 +158,21 @@ class Application
         }
 
         exit(0);
+    }
+
+    /**
+     * The project's LUANY_DEV_LANGUAGE. Outside a project nothing says it:
+     * Portuguese when the command (luany novo) or the system is.
+     */
+    private static function language(?string $command): string
+    {
+        $base = BASE_DIR; // @phpstan-ignore constant.notFound
+        if (ProjectFinder::isLuanyProject($base) || (string) getenv('LUANY_DEV_LANGUAGE') !== '') {
+            return ProjectSettings::devLanguage($base);
+        }
+        $locale = (string) (getenv('LC_ALL') ?: getenv('LC_MESSAGES') ?: getenv('LANG'));
+
+        return $command === 'ajuda' || isset(Portuguese::COMMANDS[$command ?? '']) || str_starts_with(strtolower($locale), 'pt') ? 'pt' : 'en';
     }
 
     public static function version(): string
@@ -160,13 +193,13 @@ class Application
         $base = BASE_DIR; // @phpstan-ignore constant.notFound
 
         if (!ProjectFinder::isLuanyProject($base)) {
-            fwrite(STDERR, "\n  \033[31m✗\033[0m  This command must be run inside a Luany project.\n\n");
+            fwrite(STDERR, "\n  \033[31m✗\033[0m  " . Text::t('This command must be run inside a Luany project.') . "\n\n");
             exit(1);
         }
 
         if (!is_dir($base . '/vendor/luany/framework')) {
-            fwrite(STDERR, "\n  \033[33m⚠\033[0m  Luany project detected, but dependencies are not installed.\n");
-            fwrite(STDERR, "     Run: \033[36mcomposer install\033[0m\n\n");
+            fwrite(STDERR, "\n  \033[33m⚠\033[0m  " . Text::t('Luany project detected, but dependencies are not installed.') . "\n");
+            fwrite(STDERR, '     ' . Text::t("Run: \033[36mcomposer install\033[0m") . "\n\n");
             exit(1);
         }
     }
@@ -222,7 +255,7 @@ class Application
         $registry->register(new \LuanyCli\Commands\AiContextCommand());
 
         // "Luany em Português": luany criar:controlador, luany migrar, … (always on).
-        foreach (\LuanyCli\Support\Portuguese::COMMANDS as $alias => $name) {
+        foreach (Portuguese::COMMANDS as $alias => $name) {
             $registry->alias($alias, $name);
         }
     }

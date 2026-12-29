@@ -5,6 +5,7 @@ namespace LuanyCli\Commands\Env;
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
 use LuanyCli\Support\EncryptedEnv;
+use LuanyCli\Support\Text;
 
 /**
  * env:set KEY=VALUE [KEY=VALUE …] [--env=production] [--key=base64:…]
@@ -36,12 +37,12 @@ class EnvSetCommand extends BaseCommand
         try {
             $o = EncryptedEnv::options($args);
             if ($o['rest'] === []) {
-                throw new \InvalidArgumentException('Usage: luany env:set KEY=VALUE [KEY=VALUE …] [--env=production]');
+                throw new \InvalidArgumentException(Text::t('Usage: luany env:set KEY=VALUE [KEY=VALUE …] [--env=production]'));
             }
             $pairs = [];
             foreach ($o['rest'] as $pair) {
                 if (!str_contains($pair, '=')) {
-                    throw new \InvalidArgumentException("Expected KEY=VALUE, got [{$pair}].");
+                    throw new \InvalidArgumentException(Text::t('Expected KEY=VALUE, got [{pair}].', ['pair' => $pair]));
                 }
                 [$name, $value] = explode('=', $pair, 2);
                 $pairs[trim($name)] = $value;
@@ -51,7 +52,7 @@ class EnvSetCommand extends BaseCommand
             $cipher = EncryptedEnv::CIPHER;
             $file = EncryptedEnv::encryptedPath($base, $o['env']);
             if (!is_file($file)) {
-                throw new \RuntimeException(basename($file) . ' not found. Create it with: luany env:encrypt' . ($o['env'] !== '' ? " --env={$o['env']}" : ''));
+                throw new \RuntimeException(Text::t('{file} not found. Create it with: luany env:encrypt', ['file' => basename($file)]) . ($o['env'] !== '' ? " --env={$o['env']}" : ''));
             }
             $key = EncryptedEnv::key($o['key'], $o['env']) ?? throw new \RuntimeException(EncryptedEnv::missingKey($o['env']));
 
@@ -62,7 +63,7 @@ class EnvSetCommand extends BaseCommand
             return 1;
         }
 
-        echo "\n  \033[32m✓\033[0m  " . implode(', ', array_keys($pairs)) . ' set in ' . basename($file) . "\n\n";
+        echo "\n  \033[32m✓\033[0m  " . Text::t('{keys} set in {file}', ['keys' => implode(', ', array_keys($pairs)), 'file' => basename($file)]) . "\n\n";
 
         return 0;
     }

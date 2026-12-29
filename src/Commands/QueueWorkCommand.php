@@ -3,6 +3,7 @@
 namespace LuanyCli\Commands;
 
 use LuanyCli\Output\Output;
+use LuanyCli\Support\Text;
 
 class QueueWorkCommand extends AppCommand
 {
@@ -20,22 +21,19 @@ class QueueWorkCommand extends AppCommand
 
     public function help(): string
     {
-        return <<<TEXT
+        return "\n" . Text::t(<<<'TEXT'
+              luany queue:work
 
-  luany queue:work
+              Run the jobs that dispatch() left in the database, until it is stopped.
 
-  Run the jobs that dispatch() left in the database, until it is stopped.
-
-  --queue=high,default   queues to work on, the first ones first
-  --once                 one job, then stop
-  --stop-when-empty      stop when there is nothing to do
-  --sleep=1              seconds to wait when there is nothing to do
-  --max-jobs=0           stop after this many jobs (0: no limit)
-  --max-time=0           stop after this many seconds (0: no limit)
-  --memory=128           stop above this many MB
-
-
-TEXT;
+              --queue=high,default   queues to work on, the first ones first
+              --once                 one job, then stop
+              --stop-when-empty      stop when there is nothing to do
+              --sleep=1              seconds to wait when there is nothing to do
+              --max-jobs=0           stop after this many jobs (0: no limit)
+              --max-time=0           stop after this many seconds (0: no limit)
+              --memory=128           stop above this many MB
+            TEXT) . "\n\n";
     }
 
     /** @param array<int, string> $args */

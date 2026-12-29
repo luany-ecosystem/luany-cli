@@ -17,7 +17,7 @@ final class EnvWriter
 
         foreach ($values as $key => $value) {
             if (preg_match('/^[A-Z][A-Z0-9_]*$/', $key) !== 1) {
-                throw new \InvalidArgumentException("Invalid .env key [{$key}].");
+                throw new \InvalidArgumentException(Text::t('Invalid .env key [{key}].', ['key' => $key]));
             }
 
             $line    = $key . '=' . self::quote($value);

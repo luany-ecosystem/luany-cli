@@ -5,6 +5,7 @@ namespace LuanyCli\Commands;
 use Luany\Database\Migration\MigrationRunner;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
+use LuanyCli\Support\Text;
 
 class MigrateStatusCommand extends MigrateBaseCommand implements StructuredCommand
 {
@@ -41,11 +42,11 @@ class MigrateStatusCommand extends MigrateBaseCommand implements StructuredComma
         }
 
         echo "\n";
-        printf("  %-5s  %-50s  %s\n", 'Ran?', 'Migration', 'Batch');
+        echo '  ' . Text::pad(Text::t('Ran?'), 5) . '  ' . Text::pad(Text::t('Migration'), 50) . '  ' . Text::t('Batch') . "\n";
         echo "  " . str_repeat('─', 70) . "\n";
 
         foreach ($status as $migration) {
-            $ran   = $migration['ran'] ? "\033[32mYes\033[0m" : "\033[33mNo \033[0m";
+            $ran   = $migration['ran'] ? "\033[32m" . Text::pad(Text::t('Yes'), 3) . "\033[0m" : "\033[33m" . Text::pad(Text::t('No'), 3) . "\033[0m";
             $batch = $migration['batch'] ?? '—';
             printf("  %s    %-50s  %s\n", $ran, $migration['name'], $batch);
         }

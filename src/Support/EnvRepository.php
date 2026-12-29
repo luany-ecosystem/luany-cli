@@ -43,8 +43,7 @@ final class EnvRepository
 
         if (!is_file($file) || !is_readable($file)) {
             throw new EnvException(
-                ".env exists but cannot be read: {$file}\n"
-                . '     Check its permissions (e.g. chmod 640 .env and make sure your user can read it).'
+                Text::t(".env exists but cannot be read: {file}\n     Check its permissions (e.g. chmod 640 .env and make sure your user can read it).", ['file' => $file])
             );
         }
 

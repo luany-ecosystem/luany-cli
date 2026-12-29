@@ -189,7 +189,7 @@ final class Output
             $envelope['error'] = [
                 'code'    => $error->messageCode,
                 'message' => $this->text->text($error->messageCode, $error->params),
-                'hint'    => $error->hint,
+                'hint'    => $error->hint === null ? null : $this->text->commands($error->hint),
             ];
         }
 

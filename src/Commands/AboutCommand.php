@@ -8,6 +8,7 @@ use LuanyCli\Output\StructuredCommand;
 use LuanyCli\Env;
 use LuanyCli\Support\EnvException;
 use LuanyCli\Support\EnvRepository;
+use LuanyCli\Support\Text;
 
 class AboutCommand extends BaseCommand implements StructuredCommand
 {
@@ -49,11 +50,11 @@ class AboutCommand extends BaseCommand implements StructuredCommand
         }
 
         echo "\n";
-        echo "  \033[33mLuany\033[0m — Compiler-Driven PHP MVC Framework\n";
+        echo "  \033[33mLuany\033[0m — " . Text::t('Compiler-Driven PHP MVC Framework') . "\n";
         echo "  " . str_repeat('─', 50) . "\n";
-        printf("  \033[36m%-20s\033[0m %s\n", 'Application', $appName);
-        printf("  \033[36m%-20s\033[0m %s\n", 'Environment', $appEnv);
-        printf("  \033[36m%-20s\033[0m %s\n", 'Debug',       $appDebug);
+        printf("  \033[36m%s\033[0m %s\n", Text::pad(Text::t('Application'), 20), $appName);
+        printf("  \033[36m%s\033[0m %s\n", Text::pad(Text::t('Environment'), 20), $appEnv);
+        printf("  \033[36m%s\033[0m %s\n", Text::pad(Text::t('Debug'), 20), $appDebug);
         printf("  \033[36m%-20s\033[0m %s\n", 'URL',         $appUrl);
         echo "  " . str_repeat('─', 50) . "\n";
         printf("  \033[36m%-20s\033[0m %s\n", 'PHP',             PHP_VERSION);

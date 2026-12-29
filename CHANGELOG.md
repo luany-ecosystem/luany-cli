@@ -6,6 +6,17 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- `luany help <command>` (`ajuda`), `listar` for `list`, and `luany --version`.
+- A mistyped command gets a suggestion: `luany doctr` → "Did you mean: luany doctor".
+- Outside a project, `luany novo` and the other Portuguese names answer in Portuguese, and so does every command when the system is in Portuguese.
+
+### Fixed
+- In a Portuguese project, about 200 texts were still in English: `sobre`, `diagnostico`, the tables of `rota:listar` and `migrar:estado`, invalid names and options, `otimizar`, `env:*`, `servir`, `dev`, `novo` and the questions of `criar:funcionalidade`.
+- The usage and the hints named the English command: `luany make:controller <ControllerName>` is now `luany criar:controlador <Nome>`.
+
 ## [1.23.0] — 2026-12-29
 
 ### Added

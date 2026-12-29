@@ -3,6 +3,7 @@
 namespace LuanyCli;
 
 use LuanyCli\Support\NameValidator;
+use LuanyCli\Support\Text;
 
 /**
  * BaseCommand
@@ -45,7 +46,7 @@ abstract class BaseCommand implements CommandInterface
         foreach ($args as $arg) {
             $name = str_contains($arg, '=') ? strstr($arg, '=', true) . '=' : $arg;
             if (str_starts_with($arg, '-') && !in_array($name, $known, true)) {
-                throw new \InvalidArgumentException("Unknown option [{$arg}]." . ($known === [] ? '' : ' Options: ' . implode(', ', $known) . '.'));
+                throw new \InvalidArgumentException(Text::t('Unknown option [{arg}].', ['arg' => $arg]) . ($known === [] ? '' : ' ' . Text::t('Options: {list}.', ['list' => implode(', ', $known)])));
             }
         }
     }

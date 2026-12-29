@@ -5,6 +5,7 @@ namespace LuanyCli\Commands;
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
 use LuanyCli\Output\CommandError;
+use LuanyCli\Support\Text;
 
 /** A command that works with the services of the application. */
 abstract class AppCommand extends BaseCommand
@@ -44,7 +45,7 @@ abstract class AppCommand extends BaseCommand
     {
         $value = self::option($args, $option) ?? (string) $default;
         if (!ctype_digit($value) || strlen($value) > 9 || (int) $value < $min) {
-            throw new \InvalidArgumentException("{$option} takes a number" . ($min > 0 ? " from {$min}" : '') . '.');
+            throw new \InvalidArgumentException(Text::t('{option} takes a number from {min}.', ['option' => $option, 'min' => $min]));
         }
 
         return (int) $value;

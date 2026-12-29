@@ -2,6 +2,9 @@
 
 namespace LuanyCli\Output;
 
+use LuanyCli\CommandInterface;
+use LuanyCli\Support\Portuguese;
+
 /**
  * Message catalog with stable codes (LUANY-<AREA>-<NNN>).
  *
@@ -23,7 +26,21 @@ final class Messages
     {
         $template = self::catalog($this->language)[$code] ?? self::catalog('en')[$code] ?? $code;
 
-        return self::fill($template, $params);
+        $text = self::fill($template, $params);
+
+        return $code === 'LUANY-CLI-005' ? $this->commands($text) : $text;
+    }
+
+    /** The commands named in a text, as the developer calls them. */
+    public function commands(string $text): string
+    {
+        return $this->language === 'pt' ? Portuguese::commands($text) : $text;
+    }
+
+    /** What a command does, for the list and --help. */
+    public function describe(CommandInterface $command): string
+    {
+        return self::catalog($this->language)['cmd.' . $command->name()] ?? $command->description();
     }
 
     /** "Controller created" / "Controlador criado" for a generated kind. */

@@ -7,6 +7,7 @@ use LuanyCli\Dev\NodeRunner;
 use LuanyCli\Dev\ProcessManager;
 use LuanyCli\Env;
 use LuanyCli\Support\NetworkValidator;
+use LuanyCli\Support\Text;
 
 /**
  * DevCommand — `luany dev`
@@ -82,9 +83,9 @@ class DevCommand extends BaseCommand
         }
 
         if (!in_array(strtolower(trim((string) $appEnv)), ['development', 'local'], true)) {
-            echo "\n  \033[33m⚠\033[0m  APP_ENV is not 'development' or 'local'" . ($appEnv !== null ? " (it is '{$appEnv}')" : '') . "\n";
-            echo "     Live reload is only injected when APP_ENV=development or APP_ENV=local.\n";
-            echo "     Set \033[36mAPP_ENV=development\033[0m in your .env.\n\n";
+            echo "\n  \033[33m⚠\033[0m  " . Text::t("APP_ENV is not 'development' or 'local' (it is '{value}')", ['value' => (string) $appEnv]) . "\n";
+            echo "     " . Text::t('Live reload is only injected when APP_ENV=development or APP_ENV=local.') . "\n";
+            echo "     " . Text::t("Set \033[36mAPP_ENV=development\033[0m in your .env.") . "\n\n";
         }
     }
 
@@ -95,11 +96,11 @@ class DevCommand extends BaseCommand
         echo "  \033[38;5;55m│   🚀  Luany Dev Engine  (LDE v1)    │\033[0m\n";
         echo "  \033[38;5;55m└─────────────────────────────────────┘\033[0m\n";
         echo "\n";
-        echo "  \033[32m✓\033[0m  PHP server    →  \033[36mhttp://{$host}:{$port}\033[0m\n";
-        echo "  \033[32m✓\033[0m  Live reload   →  \033[36mws://localhost:{$wsPort}\033[0m\n";
-        echo "  \033[32m✓\033[0m  CSS inject    →  \033[32mactive\033[0m\n";
+        echo "  \033[32m✓\033[0m  " . Text::pad(Text::t('PHP server'), 14) . "→  \033[36mhttp://{$host}:{$port}\033[0m\n";
+        echo "  \033[32m✓\033[0m  " . Text::pad(Text::t('Live reload'), 14) . "→  \033[36mws://localhost:{$wsPort}\033[0m\n";
+        echo "  \033[32m✓\033[0m  " . Text::pad(Text::t('CSS inject'), 14) . "→  \033[32m" . Text::t('active') . "\033[0m\n";
         echo "\n";
-        echo "  Press \033[33mCtrl+C\033[0m to stop.\n";
+        echo "  " . Text::t("Press \033[33mCtrl+C\033[0m to stop.") . "\n";
         echo "\n";
     }
 }

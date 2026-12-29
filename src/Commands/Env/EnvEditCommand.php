@@ -5,6 +5,7 @@ namespace LuanyCli\Commands\Env;
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
 use LuanyCli\Support\EncryptedEnv;
+use LuanyCli\Support\Text;
 
 /**
  * env:edit [--env=production] [--key=base64:…]
@@ -44,7 +45,7 @@ class EnvEditCommand extends BaseCommand
             $cipher = EncryptedEnv::CIPHER;
             $file = EncryptedEnv::encryptedPath($base, $o['env']);
             if (!is_file($file)) {
-                throw new \RuntimeException(basename($file) . ' not found. Create it with: luany env:encrypt' . ($o['env'] !== '' ? " --env={$o['env']}" : ''));
+                throw new \RuntimeException(Text::t('{file} not found. Create it with: luany env:encrypt', ['file' => basename($file)]) . ($o['env'] !== '' ? " --env={$o['env']}" : ''));
             }
             $key = EncryptedEnv::key($o['key'], $o['env']) ?? throw new \RuntimeException(EncryptedEnv::missingKey($o['env']));
             $plain = $cipher::decrypt((string) file_get_contents($file), $key, $o['env']);
@@ -53,12 +54,12 @@ class EnvEditCommand extends BaseCommand
 
             $code = self::$editor !== null ? (self::$editor)($tmp) : self::openEditor($tmp);
             if ($code !== 0) {
-                throw new \RuntimeException("The editor exited with code {$code}; nothing was changed.");
+                throw new \RuntimeException(Text::t('The editor exited with code {code}; nothing was changed.', ['code' => $code]));
             }
 
             $edited = (string) file_get_contents($tmp);
             if ($edited === $plain) {
-                echo "\n  \033[33m→\033[0m  No changes.\n\n";
+                echo "\n  \033[33m→\033[0m  " . Text::t('No changes.') . "\n\n";
                 return 0;
             }
             file_put_contents($file, $cipher::encrypt($edited, $key, $o['env']));
@@ -71,7 +72,7 @@ class EnvEditCommand extends BaseCommand
             }
         }
 
-        echo "\n  \033[32m✓\033[0m  " . basename($file) . " updated.\n\n";
+        echo "\n  \033[32m✓\033[0m  " . Text::t('{file} updated.', ['file' => basename($file)]) . "\n\n";
 
         return 0;
     }
@@ -88,13 +89,13 @@ class EnvEditCommand extends BaseCommand
         try {
             $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'luany-env-' . bin2hex(random_bytes(12));
             if (!@mkdir($dir, 0700)) {
-                throw new \RuntimeException('Could not create a private temporary directory.');
+                throw new \RuntimeException(Text::t('Could not create a private temporary directory.'));
             }
             $tmp    = $dir . DIRECTORY_SEPARATOR . $name;
             $handle = @fopen($tmp, 'x');
             if ($handle === false) {
                 @rmdir($dir);
-                throw new \RuntimeException('Could not create a private temporary file.');
+                throw new \RuntimeException(Text::t('Could not create a private temporary file.'));
             }
             fwrite($handle, $content);
             fclose($handle);

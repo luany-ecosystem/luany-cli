@@ -67,6 +67,49 @@ class PortugueseCommandsTest extends TestCase
         $this->assertStringContainsString('Comandos (o nome inglês também funciona):', $out);
     }
 
+    public function test_help_version_and_list(): void
+    {
+        $this->portugueseProject(false);
+        $this->assertSame([0, "\n  luany criar:modelo\n\n  Criar um modelo\n"], $this->luany('ajuda criar:modelo'));
+        $this->assertSame($this->luany('list'), $this->luany('listar'));
+        $this->assertSame($this->luany('list'), $this->luany('ajuda'));
+        [$code, $out] = $this->luany('--version');
+        $this->assertSame(0, $code);
+        $this->assertStringStartsWith('luany/cli ', $out);
+        [, $out] = $this->luany('fila:trabalhar --help');
+        $this->assertStringContainsString('  luany fila:trabalhar', $out);
+        $this->assertStringContainsString('--once                 uma tarefa e para', $out);
+    }
+
+    public function test_a_mistyped_command_gets_a_suggestion_in_the_language_of_the_project(): void
+    {
+        [$code, $out] = $this->luany('make:modle Post');
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString("Did you mean: luany make:model", $out);
+        $this->assertStringNotContainsString('route:list', $out, 'the list would hide it');
+
+        $this->portugueseProject(false);
+        foreach (['doutor' => 'diagnostico', 'criar:model' => 'criar:modelo', 'migrate:statu' => 'migrar:estado'] as $typed => $meant) {
+            $this->assertStringContainsString("Queria dizer: luany {$meant}", $this->luany($typed)[1]);
+        }
+        $this->assertStringContainsString('rota:listar', $this->luany('xyzxyz')[1], 'nothing like it: the list');
+    }
+
+    public function test_outside_a_project_the_command_says_the_language(): void
+    {
+        exec('rm -rf ' . escapeshellarg($this->project) . '/*');
+        putenv('LC_ALL=C');
+        try {
+            $this->assertStringContainsString('Usage: luany new', $this->luany('new')[1]);
+            $this->assertStringContainsString('Utilização: luany novo', $this->luany('novo')[1]);
+            $this->assertStringContainsString('tem de ser corrido dentro de um projeto', $this->luany('migrar')[1]);
+            putenv('LC_ALL=pt_PT.UTF-8');
+            $this->assertStringContainsString('Utilização: luany novo', $this->luany('new')[1]);
+        } finally {
+            putenv('LC_ALL');
+        }
+    }
+
     public function test_feature_in_portuguese(): void
     {
         $this->portugueseProject();
