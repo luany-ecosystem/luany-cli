@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.23.0] — 2026-12-29
 
 ### Added
 - **Queue and scheduler** (luany/framework 1.22), in English and Portuguese:
