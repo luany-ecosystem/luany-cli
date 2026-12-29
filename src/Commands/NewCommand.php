@@ -4,6 +4,7 @@ namespace LuanyCli\Commands;
 
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
+use LuanyCli\Output\Output;
 use LuanyCli\Support\Console;
 use LuanyCli\Support\DriverCheck;
 use LuanyCli\Support\EnvWriter;
@@ -26,9 +27,8 @@ class NewCommand extends BaseCommand
         return false;
     }
 
-    /** @param array<int, string> $args */
     /**
-     * luany new <name> [--database=sqlite|mysql|pgsql] [--git|--no-git] [--no-migrate] [-n]
+     * luany new <name> [--starter] [--database=sqlite|mysql|pgsql] [--git|--no-git] [--no-migrate] [-n]
      *
      * @param array<int, string> $args
      */
@@ -37,7 +37,7 @@ class NewCommand extends BaseCommand
         $options = self::parseOptions($args);
 
         if ($options['name'] === null) {
-            fwrite(STDERR, "\n  \033[31m✗\033[0m  " . Text::t('Usage: luany new <project-name> [--database=sqlite|mysql|pgsql] [--git] [--no-migrate]') . "\n\n");
+            fwrite(STDERR, "\n  \033[31m✗\033[0m  " . Text::t('Usage: luany new <project-name> [--starter] [--database=sqlite|mysql|pgsql] [--git] [--no-migrate]') . "\n\n");
             $this->terminate(1);
             return;
         }
@@ -55,6 +55,12 @@ class NewCommand extends BaseCommand
         $interactive = !$options['no-interaction'] && $this->isInteractive();
 
         // Ask everything up front, so the user can walk away during composer.
+        $pt      = Output::current()->text->language === 'pt';
+        $starter = $options['starter'] ?? ($pt && $interactive && $io->choice(Text::t('Project'), [
+            'starter' => Text::t('in Portuguese, with sign-up, sign-in and password recovery'),
+            'vazio'   => Text::t('an empty project, with its code in English'),
+        ], 'starter') === 'starter');
+
         $database = $options['database']
             ?? ($interactive ? $io->choice(Text::t('Database'), [
                 'sqlite' => Text::t('file-based, nothing to install (recommended to start)') . $this->missingTag('sqlite'),
@@ -76,7 +82,7 @@ class NewCommand extends BaseCommand
         // Lets the skeleton's post-install script leave the summary to us.
         putenv('LUANY_CLI=1');
 
-        if (!$this->createProject($name)) {
+        if (!$this->createProject($name, $starter ? 'luany/starter' : 'luany/luany')) {
             fwrite(STDERR, "\n  \033[31m✗\033[0m  " . Text::t('Project creation failed.') . "\n\n");
             $this->terminate(1);
             return;
@@ -84,6 +90,9 @@ class NewCommand extends BaseCommand
 
         echo "\n";
         $this->configureDatabase($target, $database, $credentials);
+        if ($pt) {
+            EnvWriter::set($target . '/.env', ['LUANY_DEV_LANGUAGE' => 'pt']);
+        }
         $io->info(Text::t('Database: {database}', ['database' => $database]));
 
         $driverProblem = $this->driverProblem($database);
@@ -188,9 +197,9 @@ class NewCommand extends BaseCommand
     /**
      * Run composer create-project (overridable in tests).
      */
-    protected function createProject(string $name): bool
+    protected function createProject(string $name, string $package = 'luany/luany'): bool
     {
-        passthru(self::buildCommand($name), $exitCode);
+        passthru(self::buildCommand($name, $package), $exitCode);
         return $exitCode === 0;
     }
 
@@ -247,11 +256,11 @@ class NewCommand extends BaseCommand
 
     /**
      * @param array<int, string> $args
-     * @return array{name: ?string, database: ?string, git: ?bool, no-migrate: bool, no-interaction: bool}
+     * @return array{name: ?string, starter: ?bool, database: ?string, git: ?bool, no-migrate: bool, no-interaction: bool}
      */
     public static function parseOptions(array $args): array
     {
-        $options = ['name' => null, 'database' => null, 'git' => null, 'no-migrate' => false, 'no-interaction' => false];
+        $options = ['name' => null, 'starter' => null, 'database' => null, 'git' => null, 'no-migrate' => false, 'no-interaction' => false];
 
         foreach ($args as $arg) {
             if (str_starts_with($arg, '--database=')) {
@@ -260,6 +269,10 @@ class NewCommand extends BaseCommand
                     throw new \InvalidArgumentException(Text::t('Invalid --database [{db}] — use sqlite, mysql or pgsql.', ['db' => $db]));
                 }
                 $options['database'] = $db;
+            } elseif ($arg === '--starter') {
+                $options['starter'] = true;
+            } elseif ($arg === '--no-starter') {
+                $options['starter'] = false;
             } elseif ($arg === '--git') {
                 $options['git'] = true;
             } elseif ($arg === '--no-git') {
@@ -302,9 +315,9 @@ class NewCommand extends BaseCommand
      * Build the composer command. `--` ends option parsing so the positional
      * arguments can never be interpreted as composer options.
      */
-    public static function buildCommand(string $name): string
+    public static function buildCommand(string $name, string $package = 'luany/luany'): string
     {
-        return 'composer create-project -- luany/luany ' . escapeshellarg($name);
+        return 'composer create-project -- ' . escapeshellarg($package) . ' ' . escapeshellarg($name);
     }
 }
 

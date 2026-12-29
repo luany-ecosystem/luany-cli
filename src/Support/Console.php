@@ -71,16 +71,19 @@ final class Console
     /**
      * Numbered menu. Accepts the number or the key; Enter picks $default.
      *
-     * @param array<string, string> $options key => description
+     * @param array<string, string>            $options key => description
+     * @param (\Closure(string): string)|null $alias   the key for another name of an option
      */
-    public function choice(string $question, array $options, string $default): string
+    public function choice(string $question, array $options, string $default, ?\Closure $alias = null): string
     {
         $keys = array_keys($options);
+
+        $width = max(10, ...array_map(strlen(...), $keys));
 
         $this->write("  {$question}\n");
         foreach ($keys as $i => $key) {
             $marker = $key === $default ? $this->accent('›') : ' ';
-            $this->write(sprintf("   %s %2d  %-10s %s\n", $marker, $i + 1, $key, $this->dim($options[$key])));
+            $this->write(sprintf("   %s %2d  %-{$width}s %s\n", $marker, $i + 1, $key, $this->dim($options[$key])));
         }
 
         while (true) {
@@ -93,8 +96,10 @@ final class Console
             if (ctype_digit($answer) && isset($keys[(int) $answer - 1])) {
                 return $keys[(int) $answer - 1];
             }
-            if (isset($options[strtolower($answer)])) {
-                return strtolower($answer);
+            foreach ([strtolower($answer), $alias === null ? '' : $alias(strtolower($answer))] as $name) {
+                if (isset($options[$name])) {
+                    return $name;
+                }
             }
 
             $this->error(Text::t('Unknown option [{answer}].', ['answer' => $answer]));

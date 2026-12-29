@@ -96,6 +96,12 @@ class QueueCommandsTest extends TestCase
             return $app;
             PHP);
         file_put_contents($this->base . '/bootstrap/schedule.php', '<?php schedule()->job(new TestJob("good"), name: "good job"); schedule()->job(new TestJob("bad"), name: "bad job"); schedule()->call("later", fn () => 1)->when(fn () => false);');
+        foreach (['queue:failed', 'queue:retry all', 'queue:forget all', 'queue:work --once'] as $command) {
+            $out = $this->luany($command);
+            $this->assertStringContainsString('tables of the queue', $out, $command);
+            $this->assertStringContainsString('luany queue:table', $out);
+            $this->assertStringNotContainsString('PDOException', $out);
+        }
         \Luany\Framework\Queue\DatabaseQueue::createTables(new \PDO('sqlite:' . $this->base . '/db.sqlite'));
 
         $this->assertStringContainsString('good job', $this->luany('schedule:list'));

@@ -139,7 +139,7 @@ class PortugueseCommandsTest extends TestCase
         }
 
         // Forms: errors and the previous values with luany/pt's helpers.
-        $create = (string) file_get_contents($this->project . '/views/pages/autores/create.lte');
+        $create = (string) file_get_contents($this->project . '/views/pages/autores/criar.lte');
         $this->assertStringContainsString("@php(\$errors = sessao('errors', []))", $create);
         $this->assertStringContainsString("@se(!empty(\$errors['nome']))", $create);
         $this->assertStringContainsString("value=\"{{ valorAnterior('nome') }}\"", $create);
@@ -152,6 +152,46 @@ class PortugueseCommandsTest extends TestCase
             $this->assertStringContainsString('@secao(', $source);
             $engine->getCompiler()->buildTree($engine->getParser()->parse($source));
         }
+    }
+
+    public function test_addresses_and_views_in_portuguese(): void
+    {
+        $this->portugueseProject();
+        // Before luany/pt 1.4, Rota::recurso() would ignore 'caminhos'.
+        $data = json_decode($this->luany('criar:funcionalidade Autor nome:texto --json')[1], true);
+        $this->assertContains('/autores/create', array_column($data['data']['routes'], 'uri'));
+        $this->assertStringContainsString("'/autores/' . \$id . '/edit'", (string) file_get_contents($this->project . '/app/Controllers/AutorControlador.php'));
+
+        mkdir($this->project . '/vendor/luany/pt/src');
+        file_put_contents($this->project . '/vendor/luany/pt/src/Rota.php', "<?php // \$opcoes['caminhos']");
+        [$code, $out] = $this->luany('criar:funcionalidade Livro titulo:texto');
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('/livros/{id}/editar', $out);
+        $this->assertSame(['criar.lte', 'editar.lte', 'lista.lte', 'ver.lte'], array_values(array_diff((array) scandir($this->project . '/views/pages/livros'), ['.', '..'])));
+        $this->assertStringContainsString("Rota::recurso('livros', LivroControlador::class, ['caminhos' => ['create' => 'criar', 'edit' => 'editar']]);", (string) file_get_contents($this->project . '/routes/livros.php'));
+
+        $controller = (string) file_get_contents($this->project . '/app/Controllers/LivroControlador.php');
+        foreach (["vista('pages.livros.lista'", "vista('pages.livros.ver'", "vista('pages.livros.criar')", "vista('pages.livros.editar'", "], '/livros/criar');", "], '/livros/' . \$id . '/editar');"] as $text) {
+            $this->assertStringContainsString($text, $controller);
+        }
+        foreach (['lista', 'ver', 'criar', 'editar'] as $view) {
+            $source = (string) file_get_contents("{$this->project}/views/pages/livros/{$view}.lte");
+            $this->assertDoesNotMatchRegularExpression('~/create|/edit"|\{\{(path|view)_~', $source, $view);
+        }
+    }
+
+    public function test_the_questions_of_a_feature_in_portuguese(): void
+    {
+        $this->portugueseProject();
+        $answers = implode('\\n', ['s', 'titulo', 'string', 'resumo', 'texto_longo', 'paginas:integer', '', 's', '']);
+        exec('cd ' . escapeshellarg($this->project) . " && printf '{$answers}' | LUANY_NO_UPDATE_CHECK=1 " . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__, 2) . '/bin/luany') . ' criar:funcionalidade Livro 2>&1', $lines, $code);
+        $out = (string) preg_replace('/\e\[[0-9;]*m/', '', implode("\n", $lines));
+
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('Acrescentar campos?', $out);
+        $this->assertStringNotContainsString('desconhecida', $out, 'the English name of a type is accepted');
+        $this->assertMatchesRegularExpression('/titulo +texto\s+resumo +texto_longo\s+paginas +inteiro\s/', $out);
+        $this->assertStringContainsString("\$t->texto('titulo')", (string) file_get_contents((string) glob($this->project . '/database/migrations/*')[0]));
     }
 
     public function test_views_only_without_the_package(): void

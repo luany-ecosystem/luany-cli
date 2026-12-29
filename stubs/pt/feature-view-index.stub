@@ -31,7 +31,7 @@
     <div class="{{slug}}-wrap">
         <div class="{{slug}}-header">
             <h1>Lista de {{Model}}</h1>
-            <a href="/{{slug}}/create" class="btn-primary">+ Novo {{Model}}</a>
+            <a href="/{{slug}}/{{path_create}}" class="btn-primary">+ Novo {{Model}}</a>
         </div>
         <div class="table-wrap">
             <table>
@@ -50,7 +50,7 @@
                             <td>
                                 <div class="actions">
                                     <a href="/{{slug}}/{{ ${{item}}->id }}" class="btn-view">Ver</a>
-                                    <a href="/{{slug}}/{{ ${{item}}->id }}/edit" class="btn-edit">Editar</a>
+                                    <a href="/{{slug}}/{{ ${{item}}->id }}/{{path_edit}}" class="btn-edit">Editar</a>
                                     <form method="POST" action="/{{slug}}/{{ ${{item}}->id }}" style="display:inline;">
                                         @csrf
                                         @metodo('DELETE')
@@ -61,7 +61,7 @@
                         </tr>
                     @vazio
                         <tr>
-                            <td colspan="100%" class="empty-state">Ainda não há registos. <a href="/{{slug}}/create" style="color:var(--luany-orange)">Criar o primeiro →</a></td>
+                            <td colspan="100%" class="empty-state">Ainda não há registos. <a href="/{{slug}}/{{path_create}}" style="color:var(--luany-orange)">Criar o primeiro →</a></td>
                         </tr>
                     @fimlistar
                 </tbody>

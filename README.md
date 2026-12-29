@@ -106,6 +106,7 @@ luany <command> [arguments]
 luany new my-app
 luany new my-app --database=pgsql --git        # skip the questions
 luany new my-app -n                            # non-interactive: SQLite, migrated
+luany new my-app --starter                     # luany/starter: in Portuguese, with accounts
 ```
 
 Creates the project, then asks a few questions **before** composer runs:
@@ -122,7 +123,9 @@ Creates the project, then asks a few questions **before** composer runs:
 - **SQLite**: the database file is created and the migrations run — `luany dev` works right away.
 - **MySQL / PostgreSQL**: host, port, database, user and password are written to `.env`; run `luany migrate` once the database exists.
 
-Options: `--database=sqlite|mysql|pgsql`, `--git` / `--no-git`, `--no-migrate`, `-n` / `--no-interaction`.
+In Portuguese (`luany novo`), it also asks whether to create the starter, which is written in Portuguese, or an empty project, and sets `LUANY_DEV_LANGUAGE=pt`.
+
+Options: `--starter` / `--no-starter`, `--database=sqlite|mysql|pgsql`, `--git` / `--no-git`, `--no-migrate`, `-n` / `--no-interaction`.
 
 ## luany doctor
 
@@ -452,8 +455,11 @@ luany criar:funcionalidade Autor nome:texto bio:texto_longo? ativo:booleano pape
 # app/Models/Autor.php            class Autor extends Modelo, $tabela = 'autores'
 # app/Controllers/AutorControlador.php   validar(…, ['nome' => ['obrigatorio', 'texto', 'max:255']])
 # database/migrations/…_create_autores_table.php   $t->chaveEstrangeira('papel_id')->restrita('papeis')
-# routes/autores.php              Rota::recurso('autores', AutorControlador::class)
+# routes/autores.php              Rota::recurso('autores', AutorControlador::class, ['caminhos' => …])
+# views/pages/autores/            lista.lte, ver.lte, criar.lte, editar.lte
 ```
+
+The addresses are `/autores/criar` and `/autores/{id}/editar` with luany/pt 1.4; with an earlier version, `/autores/create` and `/autores/{id}/edit`.
 
 ---
 

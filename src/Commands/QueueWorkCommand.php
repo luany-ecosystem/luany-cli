@@ -49,6 +49,7 @@ class QueueWorkCommand extends AppCommand
 
         $out    = Output::current();
         $kernel = $this->kernel();
+        $this->checkTables();
         $out->compact();
         $worker = $kernel->queueWorker(static function (string $event, object $job, ?\Throwable $error, float $seconds) use ($out): void {
             [$code, $level] = match ($event) {

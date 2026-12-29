@@ -84,6 +84,7 @@ return [
     'LUANY-QUEUE-013' => ':count failed job(s) would be deleted (dry run).',
     'LUANY-QUEUE-014' => 'There is no failed job [:id].',
     'LUANY-QUEUE-015' => 'A create_jobs_table migration already exists.',
+    'LUANY-QUEUE-016' => 'The tables of the queue (jobs and failed_jobs) do not exist.',
     'LUANY-SCHEDULE-001' => ':time  :task  (:ms ms)',
     'LUANY-SCHEDULE-002' => ':time  :task: not now, its condition is false',
     'LUANY-SCHEDULE-003' => ':time  :task: the time before is still running',
