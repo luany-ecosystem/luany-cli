@@ -16,6 +16,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   - `schedule:run` (`agenda:correr`) for cron, `schedule:work` (`agenda:trabalhar`) for development and `schedule:list` (`agenda:listar`).
 - `ai:context` also explains authorization, file storage, the queue, the scheduler and the cache, in projects with luany/framework 1.22.
 
+### Fixed
+- `make:request Request`, `make:seeder Seeder` and names that are reserved words wrote a class that PHP refuses to load. They are now refused, with a suggestion.
+
 ## [1.22.0] — 2026-12-29
 
 ### Added

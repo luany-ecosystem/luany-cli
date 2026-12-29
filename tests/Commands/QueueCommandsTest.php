@@ -3,9 +3,12 @@
 namespace LuanyCli\Tests\Commands;
 
 use LuanyCli\Commands\MakeJobCommand;
+use LuanyCli\Commands\MakeRequestCommand;
+use LuanyCli\Commands\MakeSeederCommand;
 use LuanyCli\Commands\QueueTableCommand;
 use LuanyCli\Env;
 use LuanyCli\Output\CommandError;
+use LuanyCli\Support\InvalidNameException;
 use LuanyCli\Support\Portuguese;
 use PHPUnit\Framework\TestCase;
 
@@ -44,6 +47,20 @@ class QueueCommandsTest extends TestCase
         }
         $this->expectException(CommandError::class);
         (new QueueTableCommand())->handle([]);
+    }
+
+    public function test_names_that_php_would_refuse(): void
+    {
+        foreach ([[new MakeJobCommand(), 'Job'], [new MakeJobCommand(), 'job'], [new MakeJobCommand(), 'List'], [new MakeRequestCommand(), 'Request'], [new MakeSeederCommand(), 'Seeder']] as [$command, $name]) {
+            try {
+                $command->handle([$name]);
+                $this->fail($command->name() . ' ' . $name);
+            } catch (InvalidNameException $e) {
+                $this->assertStringContainsString('Use a more specific', $e->getMessage());
+            }
+        }
+        $this->assertDirectoryDoesNotExist($this->base . '/app');
+        $this->assertSame([], glob($this->base . '/database/seeders/*') ?: []);
     }
 
     public function test_every_command_has_a_portuguese_name(): void

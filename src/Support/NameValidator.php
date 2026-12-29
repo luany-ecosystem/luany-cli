@@ -98,6 +98,27 @@ final class NameValidator
     }
 
     /**
+     * Refuse generated code that PHP would not load: a class with the name of
+     * one it imports (make:job Job), or with a reserved word (make:job List).
+     */
+    public static function generatedClass(string $code): void
+    {
+        if (preg_match('/^(?:(?:final|abstract|readonly) )*class (\w+)/m', $code, $class) !== 1) {
+            return;
+        }
+        $name = $class[1];
+        if (in_array(strtolower($name), self::PHP_WORDS, true)) {
+            throw new InvalidNameException("Invalid class name [{$name}] — it is a reserved word in PHP. Use a more specific name (e.g. Course{$name}).");
+        }
+        preg_match_all('/^use [\w\\\\]*?(\w+)(?: as (\w+))?;/m', $code, $imports, PREG_SET_ORDER);
+        foreach ($imports as $import) {
+            if (strcasecmp($import[2] ?? $import[1], $name) === 0) {
+                throw new InvalidNameException("Invalid class name [{$name}] — the generated code already uses that name. Use a more specific one (e.g. Customer{$name}).");
+            }
+        }
+    }
+
+    /**
      * Validate a "Sub/Dir/Name" style class path (used by make:controller,
      * make:middleware, make:request, make:test). Each directory segment must
      * be a valid namespace segment — no '..', empty segments or separators.

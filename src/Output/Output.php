@@ -2,6 +2,7 @@
 
 namespace LuanyCli\Output;
 
+use LuanyCli\Support\NameValidator;
 use LuanyCli\Env;
 
 /**
@@ -121,6 +122,10 @@ final class Output
             }
             $this->say('LUANY-MAKE-002', ['name' => $label, 'path' => $relative], 'warning');
             return false;
+        }
+
+        if (str_ends_with($relative, '.php')) {
+            NameValidator::generatedClass($contents);
         }
 
         $this->plan[] = ['op' => 'create', 'path' => $relative, 'applied' => !$this->dryRun, 'diff' => self::diff($relative, $contents)];
