@@ -35,16 +35,6 @@ final class PageCache
     /** PAGE_CACHE_PATH (relative to the project, or absolute), else storage/cache/pages. */
     public static function directory(string $basePath): string
     {
-        $basePath = rtrim($basePath, '/\\');
-        try {
-            $path = (string) EnvRepository::load($basePath)->get('PAGE_CACHE_PATH', '');
-        } catch (\Throwable) {
-            $path = '';
-        }
-        if ($path === '') {
-            return $basePath . '/storage/cache/pages';
-        }
-
-        return str_starts_with($path, '/') || preg_match('#^[A-Za-z]:[\\\\/]#', $path) === 1 ? rtrim($path, '/\\') : $basePath . '/' . trim($path, '/\\');
+        return ProjectPath::fromEnv($basePath, 'PAGE_CACHE_PATH', 'storage/cache/pages');
     }
 }

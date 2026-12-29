@@ -52,6 +52,25 @@ class CacheClearCommandTest extends TestCase
         $this->assertNotSame('old', file_get_contents($this->baseDir . '/storage/cache/pages/epoch'));
     }
 
+    public function test_forgets_cached_values_and_nothing_else(): void
+    {
+        file_put_contents($this->baseDir . '/.env', "CACHE_PATH=storage/values\n");
+        $dir = $this->baseDir . '/storage/values/ab';
+        mkdir($dir, 0755, true);
+        $value = $dir . '/ab' . str_repeat('0', 38);
+        foreach ([$value, $dir . '/lock', $dir . '/notes.txt'] as $file) {
+            file_put_contents($file, 'x');
+        }
+
+        ob_start();
+        (new CacheClearCommand())->handle([]);
+        ob_end_clean();
+
+        $this->assertFileDoesNotExist($value);
+        $this->assertFileExists($dir . '/lock');
+        $this->assertFileExists($dir . '/notes.txt');
+    }
+
     public function test_command_name(): void
     {
         $this->assertSame('cache:clear', (new CacheClearCommand())->name());
