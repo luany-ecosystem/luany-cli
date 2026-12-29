@@ -82,7 +82,18 @@ class {{Model}}Controller extends Controller
             abort(404);
         }
 
-        ${{item}}->delete();
+        try {
+            ${{item}}->delete();
+        } catch (\PDOException $e) {
+            if (!str_starts_with((string) $e->getCode(), '23')) {
+                throw $e;
+            }
+            // SQLSTATE 23xxx: a foreign key still points to this record.
+            flash('error', '{{Model}} cannot be deleted: other records still use it.');
+
+            return redirect('/{{slug}}');
+        }
+
         flash('success', '{{Model}} deleted successfully.');
 
         return redirect('/{{slug}}');

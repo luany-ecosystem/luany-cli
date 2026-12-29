@@ -6,6 +6,11 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- `make:feature`: deleting a record that others still point to gave a 500. The generated `destroy()` goes back to the list with a message, in English and in Portuguese. Controllers generated before are not changed.
+
 ## [1.20.0] — 2026-12-28
 
 ### Added

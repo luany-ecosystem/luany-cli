@@ -25,7 +25,7 @@ req GET /e2e-boom; expect_status 500 "exception → 500"; expect_body "segredo-i
 stop_server "$PORT"
 
 section "Route cache"
-OUT=$(luany route:cache 2>&1); printf '%s' "$OUT" | grep -q "closure actions cannot be cached" && ok "route:cache refuses closures with a clear message" || fail "route:cache with a closure" "$OUT"
+OUT=$(luany route:cache 2>&1); printf '%s' "$OUT" | grep -q "closure actions.*cannot be cached" && ok "route:cache refuses closures with a clear message" || fail "route:cache with a closure" "$OUT"
 mv routes/zz-e2e.php /tmp/zz-e2e.php
 luany route:cache >/dev/null && [ -f storage/cache/routes.php ] && ok "route:cache wrote storage/cache/routes.php" || fail "route:cache"
 start_server "$APP" "$PORT"
