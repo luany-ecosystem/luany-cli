@@ -23,7 +23,7 @@
         <div class="{{slug}}-header">
             <h1>{{Model}} #{{ ${{item}}->id }}</h1>
             <div class="header-actions">
-                <a href="/{{slug}}/{{ ${{item}}->id }}/edit" class="btn-edit">Editar</a>
+                <a href="/{{slug}}/{{ ${{item}}->id }}/{{path_edit}}" class="btn-edit">Editar</a>
                 <a href="/{{slug}}" class="btn-back">← Voltar à lista</a>
             </div>
         </div>

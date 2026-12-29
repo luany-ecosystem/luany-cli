@@ -117,6 +117,13 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
             'Controller'        => $this->pt['code'] ? 'Controlador' : 'Controller',
         ];
 
+        foreach ($this->viewNames() as $view => $file) {
+            $variables["view_{$view}"] = $file;
+        }
+        foreach ($this->paths($base) as $action => $path) {
+            $variables["path_{$action}"] = $path;
+        }
+
         if ($this->pt['code']) {
             foreach (['casts', 'relations'] as $key) {
                 $variables[$key] = Portuguese::model($variables[$key]);
@@ -217,7 +224,8 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
     private function generateViews(StubRenderer $r, string $base, string $stubs, array $v): void
     {
         foreach (['index' => 'feature-view-index.stub', 'show' => 'feature-view-show.stub', 'create' => 'feature-view-create.stub', 'edit' => 'feature-view-edit.stub'] as $view => $stub) {
-            Output::current()->createFile("views/pages/{$v['slug']}/{$view}.lte", self::render($r, $this->stub($stubs, $stub, 'views'), $v), 'view', "[{$view}]");
+            $file = $v["view_{$view}"];
+            Output::current()->createFile("views/pages/{$v['slug']}/{$file}.lte", self::render($r, $this->stub($stubs, $stub, 'views'), $v), 'view', "[{$file}]");
         }
     }
 
@@ -230,9 +238,31 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
         $block .= "use {$route[0]};\n";
         $block .= "use App\\Controllers\\{$class};\n\n";
         $block .= "// ── {$v['Models']} " . str_repeat('─', 67) . "\n";
-        $block .= "{$route[1]}('{$v['slug']}', {$class}::class);\n";
+        $paths  = $v['path_create'] === 'create' ? '' : ", ['caminhos' => ['create' => '{$v['path_create']}', 'edit' => '{$v['path_edit']}']]";
+        $block .= "{$route[1]}('{$v['slug']}', {$class}::class{$paths});\n";
 
         Output::current()->createFile("routes/{$v['slug']}.php", $block, 'routes', "routes/{$v['slug']}.php");
+    }
+
+    /** @return array<string, string> view => name of its file, in the language of the code */
+    private function viewNames(): array
+    {
+        return $this->pt['code']
+            ? ['index' => 'lista', 'show' => 'ver', 'create' => 'criar', 'edit' => 'editar']
+            : ['index' => 'index', 'show' => 'show', 'create' => 'create', 'edit' => 'edit'];
+    }
+
+    /**
+     * What /books/create and /books/{id}/edit end with. Portuguese needs
+     * luany/pt 1.4: before it, Rota::recurso() ignores 'caminhos'.
+     *
+     * @return array{create: string, edit: string}
+     */
+    private function paths(string $base): array
+    {
+        return $this->pt['code'] && str_contains((string) @file_get_contents($base . '/vendor/luany/pt/src/Rota.php'), "'caminhos'")
+            ? ['create' => 'criar', 'edit' => 'editar']
+            : ['create' => 'create', 'edit' => 'edit'];
     }
 
     /** Portuguese stub (stubs/pt) when the project writes that part in Portuguese. */
@@ -259,7 +289,7 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
     {
         $io = $this->console();
 
-        if (!$io->confirm('Add fields?', true)) {
+        if (!$io->confirm(Text::t('Add fields?'), true)) {
             return [];
         }
 
@@ -284,7 +314,7 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
             }
 
             if ($type === '') {
-                $type = Portuguese::fieldType($io->choice(Text::t('Type of [{name}]', ['name' => $name]), Portuguese::fieldTypeChoices(), Portuguese::shownType(str_ends_with($name, '_id') ? 'foreign' : 'string')));
+                $type = Portuguese::fieldType($io->choice(Text::t('Type of [{name}]', ['name' => $name]), Portuguese::fieldTypeChoices(), Portuguese::shownType(str_ends_with($name, '_id') ? 'foreign' : 'string'), Portuguese::shownType(...)));
             }
 
             $field = ['name' => $name, 'type' => $type, 'nullable' => $nullable];
@@ -297,7 +327,7 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
             }
 
             $fields[] = $field;
-            $io->info("{$name} \033[2m{$type}" . ($nullable ? ', ' . Text::t('optional') : '') . "\033[0m");
+            $io->info("{$name} \033[2m" . Portuguese::shownType($type) . ($nullable ? ', ' . Text::t('optional') : '') . "\033[0m");
         }
 
         $io->write("\n");
@@ -337,7 +367,7 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
         $io = $this->console();
         $io->write("  \033[1m{$model}\033[0m  \033[2m(" . Text::t('table') . " {$table})\033[0m\n");
         foreach ($fields as $field) {
-            $io->write(sprintf("    %-20s %-9s %s\n", $field['name'], $field['type'], !empty($field['nullable']) ? Text::t('optional') : ''));
+            $io->write(sprintf("    %-20s %-11s %s\n", $field['name'], Portuguese::shownType($field['type']), !empty($field['nullable']) ? Text::t('optional') : ''));
         }
         $io->write("\n");
 
@@ -401,10 +431,10 @@ class MakeFeatureCommand extends BaseCommand implements StructuredCommand
     {
         $routes = [
             ['GET', "/{$v['slug']}", 'index'],
-            ['GET', "/{$v['slug']}/create", 'create'],
+            ['GET', "/{$v['slug']}/{$v['path_create']}", 'create'],
             ['POST', "/{$v['slug']}", 'store'],
             ['GET', "/{$v['slug']}/{id}", 'show'],
-            ['GET', "/{$v['slug']}/{id}/edit", 'edit'],
+            ['GET', "/{$v['slug']}/{id}/{$v['path_edit']}", 'edit'],
             ['PUT', "/{$v['slug']}/{id}", 'update'],
             ['DELETE', "/{$v['slug']}/{id}", 'destroy'],
         ];

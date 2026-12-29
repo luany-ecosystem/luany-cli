@@ -6,6 +6,17 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- `luany new --starter` creates `luany/starter`, the project in Portuguese with accounts. `luany novo` asks which project to create.
+- `luany novo` sets `LUANY_DEV_LANGUAGE=pt` in the new project.
+- In a project with `luany/pt`, `criar:funcionalidade` names the views in Portuguese (`lista`, `ver`, `criar`, `editar`). With luany/pt 1.4, the addresses too: `/livros/criar` and `/livros/{id}/editar`. Features that already exist do not change.
+
+### Fixed
+- `queue:failed`, `queue:retry`, `queue:forget` and `queue:work` without the tables of the queue say which commands create them, instead of a PHP error.
+- `criar:funcionalidade` without fields: "Add fields?" was in English, the summary showed `string` for `texto`, and the menu refused the English names of the types.
+
 ## [1.24.0] — 2026-12-29
 
 ### Added

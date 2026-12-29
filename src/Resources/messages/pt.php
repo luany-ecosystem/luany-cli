@@ -85,6 +85,7 @@ return [
     'LUANY-QUEUE-013' => ':count tarefa(s) falhada(s) seria(m) apagada(s) (simulação).',
     'LUANY-QUEUE-014' => 'Não há nenhuma tarefa falhada [:id].',
     'LUANY-QUEUE-015' => 'Já existe uma migração create_jobs_table.',
+    'LUANY-QUEUE-016' => 'Faltam as tabelas da fila (jobs e failed_jobs).',
     'LUANY-SCHEDULE-001' => ':time  :task  (:ms ms)',
     'LUANY-SCHEDULE-002' => ':time  :task: agora não, a condição é falsa',
     'LUANY-SCHEDULE-003' => ':time  :task: a vez anterior ainda está a correr',

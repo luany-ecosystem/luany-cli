@@ -30,10 +30,35 @@ abstract class AppCommand extends BaseCommand
     protected function queue(): \Luany\Framework\Queue\DatabaseQueue
     {
         $this->kernel();
+
+        return $this->checkTables();
+    }
+
+    /** The queue of the application that has started, if its tables exist. */
+    protected function checkTables(): \Luany\Framework\Queue\DatabaseQueue
+    {
         $queue = app('queue.database');
         \assert($queue instanceof \Luany\Framework\Queue\DatabaseQueue);
+        try {
+            $queue->failed(1);
+            $queue->count();
+        } catch (\Throwable $e) {
+            throw self::isMissingTable($e) ? new CommandError('LUANY-QUEUE-016', [], 'luany queue:table && luany migrate') : $e;
+        }
 
         return $queue;
+    }
+
+    /** MySQL 42S02, PostgreSQL 42P01; SQLite has no code of its own. */
+    private static function isMissingTable(\Throwable $e): bool
+    {
+        for (; $e !== null; $e = $e->getPrevious()) {
+            if ($e instanceof \PDOException && (in_array((string) $e->getCode(), ['42S02', '42P01'], true) || str_contains($e->getMessage(), 'no such table'))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
