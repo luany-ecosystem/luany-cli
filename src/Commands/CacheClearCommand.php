@@ -6,6 +6,7 @@ use LuanyCli\BaseCommand;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
 use LuanyCli\Env;
+use LuanyCli\Support\DataCache;
 use LuanyCli\Support\PageCache;
 
 class CacheClearCommand extends BaseCommand implements StructuredCommand
@@ -17,7 +18,7 @@ class CacheClearCommand extends BaseCommand implements StructuredCommand
 
     public function description(): string
     {
-        return 'Clear compiled views and forget cached pages';
+        return 'Clear compiled views, cached pages and cached values';
     }
 
     /** @param array<int, string> $args */
@@ -36,10 +37,15 @@ class CacheClearCommand extends BaseCommand implements StructuredCommand
 
         $pages = !$out->dryRun && PageCache::forget(Env::basePath());
 
-        $out->data(['removed' => $out->dryRun ? 0 : count($files), 'pages' => $pages]);
+        $values = $out->dryRun ? 0 : DataCache::flush(Env::basePath());
+
+        $out->data(['removed' => $out->dryRun ? 0 : count($files), 'pages' => $pages, 'values' => $values]);
         $out->say($out->dryRun ? 'LUANY-CACHE-002' : 'LUANY-CACHE-001', ['count' => count($files)], $out->dryRun ? 'info' : 'success');
         if ($pages) {
             $out->say('LUANY-CACHE-003', [], 'success');
+        }
+        if ($values > 0) {
+            $out->say('LUANY-CACHE-004', ['count' => $values], 'success');
         }
     }
 }

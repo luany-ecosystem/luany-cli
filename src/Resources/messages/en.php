@@ -40,6 +40,7 @@ return [
     'LUANY-CACHE-001' => 'Cache cleared (:count file(s) removed).',
     'LUANY-CACHE-002' => ':count compiled view(s) would be removed (dry run).',
     'LUANY-CACHE-003' => 'Cached pages forgotten.',
+    'LUANY-CACHE-004' => ':count cached value(s) forgotten.',
 
     'LUANY-ROUTE-006' => 'Route cache cleared.',
     'LUANY-ROUTE-007' => 'No route cache to clear.',

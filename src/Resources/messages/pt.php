@@ -41,6 +41,7 @@ return [
     'LUANY-CACHE-001' => 'Cache limpa (:count ficheiro(s) removido(s)).',
     'LUANY-CACHE-002' => ':count vista(s) compilada(s) seria(m) removida(s) (simulação).',
     'LUANY-CACHE-003' => 'Páginas em cache esquecidas.',
+    'LUANY-CACHE-004' => ':count valor(es) em cache esquecido(s).',
 
     'LUANY-ROUTE-006' => 'Cache de rotas apagada.',
     'LUANY-ROUTE-007' => 'Não há cache de rotas para apagar.',
