@@ -62,6 +62,20 @@ class AiContextCommandTest extends TestCase
         $this->assertStringNotContainsString('.lphp', $md);
     }
 
+    public function test_the_services_of_the_framework_when_the_project_has_them(): void
+    {
+        AiContextCommand::write($this->base);
+        $this->assertStringNotContainsString('dispatch(', $this->agents());
+        mkdir($this->base . '/vendor/luany/framework/src/Queue', 0755, true);
+        foreach (['en' => 'Who may do what', 'pt' => 'Quem pode fazer'] as $language => $text) {
+            putenv("LUANY_DEV_LANGUAGE={$language}");
+            AiContextCommand::write($this->base);
+            foreach ([$text, 'putUpload(', 'dispatch(', 'bootstrap/schedule.php', '`App\Policies\PostPolicy::update($user, $post)`', 'cache()->remember('] as $part) {
+                $this->assertStringContainsString($part, $this->agents());
+            }
+        }
+    }
+
     public function test_never_contains_env_values(): void
     {
         AiContextCommand::write($this->base);
