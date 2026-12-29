@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.24.0] — 2026-12-29
 
 ### Added
 - `luany help <command>` (`ajuda`), `listar` for `list`, and `luany --version`.
