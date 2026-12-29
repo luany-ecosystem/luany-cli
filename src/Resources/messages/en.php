@@ -92,6 +92,7 @@ return [
     'kind.model.created'      => 'Model created',
     'kind.middleware.created' => 'Middleware created',
     'kind.provider.created'   => 'Provider created',
+    'kind.policy.created'     => 'Policy created',
     'kind.request.created'    => 'Request created',
     'kind.seeder.created'     => 'Seeder created',
     'kind.test.created'       => 'Test created',
