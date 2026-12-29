@@ -19,7 +19,7 @@ final class AgentsContext
     public const DOCS = 'https://github.com/luany-ecosystem/docs';
 
     /**
-     * @return array{packages: array<string, string>, syntax: string, pt: bool, lphp: bool, database: string|null, language: string}
+     * @return array{packages: array<string, string>, syntax: string, pt: bool, lphp: bool, database: string|null, language: string, services: bool}
      */
     public static function facts(string $base): array
     {
@@ -34,6 +34,7 @@ final class AgentsContext
                 ? strtolower(ProjectSettings::get($base, 'DB_CONNECTION', 'sqlite'))
                 : null,
             'language' => ProjectSettings::devLanguage($base),
+            'services' => is_dir($base . '/vendor/luany/framework/src/Queue'), // luany/framework 1.22
         ];
     }
 
@@ -74,7 +75,7 @@ final class AgentsContext
     /**
      * The block between the markers.
      *
-     * @param array{packages: array<string, string>, syntax: string, pt: bool, lphp: bool, database: string|null, language: string} $f
+     * @param array{packages: array<string, string>, syntax: string, pt: bool, lphp: bool, database: string|null, language: string, services?: bool} $f
      */
     public static function block(array $f): string
     {
@@ -105,7 +106,7 @@ final class AgentsContext
 
     // ── Content ─────────────────────────────────────────────────────────────
 
-    /** @param array{packages: array<string, string>, syntax: string, pt: bool, lphp: bool, database: string|null, language: string} $f */
+    /** @param array{packages: array<string, string>, syntax: string, pt: bool, lphp: bool, database: string|null, language: string, services?: bool} $f */
     private static function english(array $f): string
     {
         $ptCode = $f['syntax'] === 'pt' && $f['pt'];
@@ -150,8 +151,14 @@ final class AgentsContext
         $out[] = $f['syntax'] === 'pt'
             ? '- Views: LTE with Portuguese directives — `@se`/`@senao`/`@fimse`, `@paracada`/`@fimparacada`, `@estende`, `@secao`/`@fimsecao`, `@incluir`. Do not mix them with English directives in the same file.'
             : '- Views: LTE — `{{ $x }}` (escaped), `{!! $html !!}` (raw, trusted only), `@if`/`@foreach`, `@extends(\'layouts.main\')`, `@section`/`@endsection`, `@include`.';
-        $out[] = '- Forms: every POST/PUT/PATCH/DELETE form needs `@csrf` (field `_token`; AJAX: header `X-CSRF-TOKEN`).';
+        $out[] = '- Forms: every POST/PUT/PATCH/DELETE form needs `@csrf` (field `_token`; AJAX: header `X-CSRF-TOKEN`, with the token in a `<meta>` pushed to the `head` stack of that page, never in the layout: `csrf_token()` opens a session).';
         $out[] = '- Validation rules ' . ($f['syntax'] === 'pt' ? 'may be written in Portuguese: `obrigatorio|texto|max:150`.' : 'use names like `required|string|email|max:255`.');
+        if ($f['services'] ?? false) {
+            $out[] = '- Who may do what: `authorize(\'update\', $post)` (403) and `can(\'update\', $post)` ask `App\\Policies\\PostPolicy::update($user, $post)`. Check it in the controller, not only in the view.';
+            $out[] = '- Uploads: `$path = storage(\'public\')->putUpload(\'avatars\', $data[\'avatar\'])` after validating; `storage(\'public\')->url($path)`. `storage()` is private: send with `storage()->download($path)`. Never use `move_uploaded_file()` or the name the visitor gave.';
+            $out[] = '- Slow work: a class in `app/Jobs/` that extends `Luany\\Framework\\Queue\\Job`, then `dispatch(new SendInvoice($invoice))`. It may run twice. Tasks at set times go in `bootstrap/schedule.php`.';
+            $out[] = '- Cache: `cache()->remember(\'key\', 600, fn () => …)`. API clients: `apiTokens()` and the `AuthenticateToken` middleware.';
+        }
         if ($f['lphp']) {
             $out[] = '';
             $out[] = "## .lphp files (PHP with Portuguese keywords, experimental)\n";
@@ -175,7 +182,7 @@ final class AgentsContext
         return implode("\n", $out);
     }
 
-    /** @param array{packages: array<string, string>, syntax: string, pt: bool, lphp: bool, database: string|null, language: string} $f */
+    /** @param array{packages: array<string, string>, syntax: string, pt: bool, lphp: bool, database: string|null, language: string, services?: bool} $f */
     private static function portuguese(array $f): string
     {
         $ptCode = $f['syntax'] === 'pt' && $f['pt'];
@@ -220,8 +227,14 @@ final class AgentsContext
         $out[] = $f['syntax'] === 'pt'
             ? '- Vistas: LTE com diretivas em português — `@se`/`@senao`/`@fimse`, `@paracada`/`@fimparacada`, `@estende`, `@secao`/`@fimsecao`, `@incluir`. Não as misture com diretivas inglesas no mesmo ficheiro.'
             : '- Vistas: LTE — `{{ $x }}` (escapado), `{!! $html !!}` (sem escape, só conteúdo de confiança), `@if`/`@foreach`, `@extends(\'layouts.main\')`, `@section`/`@endsection`, `@include`.';
-        $out[] = '- Formulários: todo o formulário POST/PUT/PATCH/DELETE precisa de `@csrf` (campo `_token`; AJAX: cabeçalho `X-CSRF-TOKEN`).';
+        $out[] = '- Formulários: todo o formulário POST/PUT/PATCH/DELETE precisa de `@csrf` (campo `_token`; AJAX: cabeçalho `X-CSRF-TOKEN`, com o token num `<meta>` posto na stack `head` dessa página, nunca no layout: `csrf_token()` abre uma sessão).';
         $out[] = '- Regras de validação ' . ($f['syntax'] === 'pt' ? 'podem ser escritas em português: `obrigatorio|texto|max:150`.' : 'com nomes como `required|string|email|max:255`.');
+        if ($f['services'] ?? false) {
+            $out[] = '- Quem pode fazer o quê: `authorize(\'update\', $post)` (403) e `can(\'update\', $post)` perguntam a `App\\Policies\\PostPolicy::update($user, $post)`. Verifique no controlador, não só na vista.';
+            $out[] = '- Uploads: `$path = storage(\'public\')->putUpload(\'avatars\', $data[\'avatar\'])` depois de validar; `storage(\'public\')->url($path)`. `storage()` é privado: envie com `storage()->download($path)`. Nunca use `move_uploaded_file()` nem o nome dado pelo visitante.';
+            $out[] = '- Trabalho demorado: uma classe em `app/Jobs/` que estende `Luany\\Framework\\Queue\\Job`, e `dispatch(new SendInvoice($invoice))`. Pode correr duas vezes. Tarefas a horas certas ficam em `bootstrap/schedule.php`.';
+            $out[] = '- Cache: `cache()->remember(\'chave\', 600, fn () => …)`. Clientes de API: `apiTokens()` e o middleware `AuthenticateToken`.';
+        }
         if ($f['lphp']) {
             $out[] = '';
             $out[] = "## Ficheiros .lphp (PHP com palavras-chave em português, experimental)\n";

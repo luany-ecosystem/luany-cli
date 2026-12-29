@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use LuanyCli\Support\FieldParser;
 use PHPUnit\Framework\TestCase;

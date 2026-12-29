@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use LuanyCli\Support\EnvParser;
 use PHPUnit\Framework\TestCase;

@@ -190,6 +190,16 @@ class Application
         $registry->register(new MigrateStatusCommand());
         $registry->register(new MigrateFreshCommand());
         $registry->register(new DbSeedCommand());
+        $registry->register(new \LuanyCli\Commands\MakeJobCommand());
+        $registry->register(new \LuanyCli\Commands\QueueWorkCommand());
+        $registry->register(new \LuanyCli\Commands\QueueRestartCommand());
+        $registry->register(new \LuanyCli\Commands\QueueFailedCommand());
+        $registry->register(new \LuanyCli\Commands\QueueRetryCommand());
+        $registry->register(new \LuanyCli\Commands\QueueForgetCommand());
+        $registry->register(new \LuanyCli\Commands\QueueTableCommand());
+        $registry->register(new \LuanyCli\Commands\ScheduleRunCommand());
+        $registry->register(new \LuanyCli\Commands\ScheduleWorkCommand());
+        $registry->register(new \LuanyCli\Commands\ScheduleListCommand());
         $registry->register(new RouteListCommand());
         $registry->register(new RouteCacheCommand());
         $registry->register(new RouteClearCommand());

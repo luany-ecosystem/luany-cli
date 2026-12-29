@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use LuanyCli\Support\StubRenderer;
 use PHPUnit\Framework\TestCase;

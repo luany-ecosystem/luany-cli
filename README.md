@@ -75,6 +75,7 @@ luany <command> [arguments]
 | `make:provider <Name>`                       | Scaffold a new service provider                                           |
 | `make:view <name> [page\|component\|layout]` | Create a new LTE view                                                     |
 | `make:policy <Model>`                        | Scaffold the authorization rules of a model                               |
+| `make:job <Name>`                            | Scaffold a job for the queue                                              |
 | `make:request <Name>`                        | Scaffold a form request validation class                                  |
 | `make:test <Name>`                           | Scaffold a PHPUnit test class                                             |
 | `make:feature <Name>`                        | Scaffold a complete feature (model, controller, migration, views, routes) |
@@ -82,6 +83,9 @@ luany <command> [arguments]
 | `migrate:rollback [--step=N]`                | Rollback the last migration batch (or the last N migrations)              |
 | `migrate:status`                             | Show the status of all migrations                                         |
 | `migrate:fresh`                              | Drop all tables and re-run all migrations                                 |
+| `queue:table` / `queue:work` / `queue:restart` | Tables, worker and restart of the queue |
+| `queue:failed` / `queue:retry` / `queue:forget` | Jobs that failed |
+| `schedule:run` / `schedule:work` / `schedule:list` | Scheduled tasks |
 | `route:list`                                 | Display all registered routes in a table                                  |
 | `route:cache`                                | Cache the route table for production (`storage/cache/routes.php`)        |
 | `route:clear`                                | Delete the route cache                                                    |
