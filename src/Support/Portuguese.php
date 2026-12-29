@@ -21,6 +21,7 @@ final class Portuguese
         'criar:middleware'     => 'make:middleware',
         'criar:provedor'       => 'make:provider',
         'criar:vista'          => 'make:view',
+        'criar:politica'       => 'make:policy',
         'criar:requisicao'     => 'make:request',
         'criar:teste'          => 'make:test',
         'criar:funcionalidade' => 'make:feature',

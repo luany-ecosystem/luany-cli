@@ -74,6 +74,7 @@ luany <command> [arguments]
 | `make:middleware <Name>`                     | Scaffold a new middleware                                                 |
 | `make:provider <Name>`                       | Scaffold a new service provider                                           |
 | `make:view <name> [page\|component\|layout]` | Create a new LTE view                                                     |
+| `make:policy <Model>`                        | Scaffold the authorization rules of a model                               |
 | `make:request <Name>`                        | Scaffold a form request validation class                                  |
 | `make:test <Name>`                           | Scaffold a PHPUnit test class                                             |
 | `make:feature <Name>`                        | Scaffold a complete feature (model, controller, migration, views, routes) |

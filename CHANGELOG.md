@@ -6,6 +6,11 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- `make:policy Post` (`criar:politica`) writes `app/Policies/PostPolicy.php`, the authorization rules of a model (luany/framework 1.21).
+
 ## [1.21.0] — 2026-12-29
 
 ### Added

@@ -14,6 +14,7 @@ use LuanyCli\Commands\MakeFeatureCommand;
 use LuanyCli\Commands\MakeMiddlewareCommand;
 use LuanyCli\Commands\MakeMigrationCommand;
 use LuanyCli\Commands\MakeModelCommand;
+use LuanyCli\Commands\MakePolicyCommand;
 use LuanyCli\Commands\MakeProviderCommand;
 use LuanyCli\Commands\MakeRequestCommand;
 use LuanyCli\Commands\MakeTestCommand;
@@ -181,6 +182,7 @@ class Application
         $registry->register(new MakeMiddlewareCommand());
         $registry->register(new MakeProviderCommand());
         $registry->register(new MakeViewCommand());
+        $registry->register(new MakePolicyCommand());
         $registry->register(new MakeRequestCommand());
         $registry->register(new MakeTestCommand());
         $registry->register(new MigrateCommand());
