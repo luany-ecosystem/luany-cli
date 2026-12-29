@@ -6,16 +6,20 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [1.22.0] — 2026-12-29
+## [Unreleased]
 
 ### Added
-- `make:policy Post` (`criar:politica`) writes `app/Policies/PostPolicy.php`, the authorization rules of a model (luany/framework 1.21).
 - **Queue and scheduler** (luany/framework 1.22), in English and Portuguese:
   - `queue:table` (`fila:tabela`) creates the migration and `make:job` (`criar:tarefa`) a job.
   - `queue:work` (`fila:trabalhar`) runs the jobs; `queue:restart` (`fila:reiniciar`) after a deploy.
   - `queue:failed`, `queue:retry` and `queue:forget` (`fila:falhadas`, `fila:repetir`, `fila:esquecer`) for those that failed.
   - `schedule:run` (`agenda:correr`) for cron, `schedule:work` (`agenda:trabalhar`) for development and `schedule:list` (`agenda:listar`).
 - `ai:context` also explains authorization, file storage, the queue, the scheduler and the cache, in projects with luany/framework 1.22.
+
+## [1.22.0] — 2026-12-29
+
+### Added
+- `make:policy Post` (`criar:politica`) writes `app/Policies/PostPolicy.php`, the authorization rules of a model (luany/framework 1.21).
 
 ## [1.21.0] — 2026-12-29
 
