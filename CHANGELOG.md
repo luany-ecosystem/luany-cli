@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.25.0] — 2026-12-29
 
 ### Added
 - `luany new --starter` creates `luany/starter`, the project in Portuguese with accounts. `luany novo` asks which project to create.
