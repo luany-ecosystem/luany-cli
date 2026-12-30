@@ -55,9 +55,10 @@ class NewCommandTest extends TestCase
     public function test_build_command_ends_option_parsing_before_positionals(): void
     {
         $this->assertSame(
-            "composer create-project -- " . escapeshellarg('luany/luany') . ' ' . escapeshellarg('my-app'),
+            "composer create-project -- " . escapeshellarg('luany/luany') . ' ' . escapeshellarg('my-app') . ' ' . escapeshellarg('1.*'),
             NewCommand::buildCommand('my-app')
         );
+        $this->assertStringEndsWith(' ' . escapeshellarg('1.*'), NewCommand::buildCommand('my-app', 'luany/starter'));
     }
 
     public function test_accepts_valid_project_names(): void
