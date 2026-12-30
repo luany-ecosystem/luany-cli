@@ -13,7 +13,7 @@ class MakeMiddlewareCommandTest extends TestCase
     protected function setUp(): void
     {
         $this->baseDir = sys_get_temp_dir() . '/luany_cli_test_' . uniqid();
-        mkdir($this->baseDir . '/app/Http/Middleware', 0755, true);
+        mkdir($this->baseDir . '/app/Middleware', 0755, true);
         Env::setBasePath($this->baseDir);
     }
 
@@ -27,45 +27,45 @@ class MakeMiddlewareCommandTest extends TestCase
     {
         (new MakeMiddlewareCommand())->handle(['Auth']);
 
-        $this->assertFileExists($this->baseDir . '/app/Http/Middleware/AuthMiddleware.php');
+        $this->assertFileExists($this->baseDir . '/app/Middleware/AuthMiddleware.php');
     }
 
     public function test_appends_middleware_suffix(): void
     {
         (new MakeMiddlewareCommand())->handle(['Csrf']);
 
-        $this->assertFileExists($this->baseDir . '/app/Http/Middleware/CsrfMiddleware.php');
+        $this->assertFileExists($this->baseDir . '/app/Middleware/CsrfMiddleware.php');
     }
 
     public function test_does_not_duplicate_suffix(): void
     {
         (new MakeMiddlewareCommand())->handle(['AuthMiddleware']);
 
-        $this->assertFileExists($this->baseDir . '/app/Http/Middleware/AuthMiddleware.php');
-        $this->assertFileDoesNotExist($this->baseDir . '/app/Http/Middleware/AuthMiddlewareMiddleware.php');
+        $this->assertFileExists($this->baseDir . '/app/Middleware/AuthMiddleware.php');
+        $this->assertFileDoesNotExist($this->baseDir . '/app/Middleware/AuthMiddlewareMiddleware.php');
     }
 
     public function test_contains_correct_namespace(): void
     {
         (new MakeMiddlewareCommand())->handle(['Auth']);
 
-        $content = file_get_contents($this->baseDir . '/app/Http/Middleware/AuthMiddleware.php');
-        $this->assertStringContainsString('namespace App\\Http\\Middleware;', $content);
+        $content = file_get_contents($this->baseDir . '/app/Middleware/AuthMiddleware.php');
+        $this->assertStringContainsString('namespace App\\Middleware;', $content);
     }
 
     public function test_creates_middleware_in_subdirectory(): void
     {
         (new MakeMiddlewareCommand())->handle(['Auth/Login']);
 
-        $this->assertFileExists($this->baseDir . '/app/Http/Middleware/Auth/LoginMiddleware.php');
+        $this->assertFileExists($this->baseDir . '/app/Middleware/Auth/LoginMiddleware.php');
     }
 
     public function test_subdirectory_middleware_has_correct_namespace(): void
     {
         (new MakeMiddlewareCommand())->handle(['Auth/Login']);
 
-        $content = file_get_contents($this->baseDir . '/app/Http/Middleware/Auth/LoginMiddleware.php');
-        $this->assertStringContainsString('namespace App\\Http\\Middleware\\Auth;', $content);
+        $content = file_get_contents($this->baseDir . '/app/Middleware/Auth/LoginMiddleware.php');
+        $this->assertStringContainsString('namespace App\\Middleware\\Auth;', $content);
     }
 
     public function test_command_name(): void
@@ -111,6 +111,6 @@ class MakeMiddlewareCommandTest extends TestCase
         (new MakeMiddlewareCommand())->handle(['blog-post']);
         ob_end_clean();
 
-        $this->assertFileExists($this->baseDir . '/app/Http/Middleware/BlogPostMiddleware.php');
+        $this->assertFileExists($this->baseDir . '/app/Middleware/BlogPostMiddleware.php');
     }
 }

@@ -5,7 +5,6 @@ namespace LuanyCli\Commands;
 use LuanyCli\BaseCommand;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
-use LuanyCli\Env;
 use LuanyCli\Output\StructuredCommand;
 
 class MakeMiddlewareCommand extends BaseCommand implements StructuredCommand
@@ -29,11 +28,11 @@ class MakeMiddlewareCommand extends BaseCommand implements StructuredCommand
             throw CommandError::usage('make:middleware <MiddlewareName>', 'make:middleware Auth/EnsureAdmin');
         }
 
-        // Support subdirectory paths: Auth/Login → app/Http/Middleware/Auth/LoginMiddleware.php
+        // Support subdirectory paths: Auth/Login → app/Middleware/Auth/LoginMiddleware.php
         ['subPath' => $subPath, 'className' => $className] = $this->normalizeClassPath($name, 'Middleware');
 
-        $namespace = 'App\\Http\\Middleware' . ($subPath ? '\\' . str_replace('/', '\\', $subPath) : '');
-        $relative  = 'app/Http/Middleware/' . ($subPath ? $subPath . '/' : '') . "{$className}.php";
+        $namespace = 'App\\Middleware' . ($subPath ? '\\' . str_replace('/', '\\', $subPath) : '');
+        $relative  = 'app/Middleware/' . ($subPath ? $subPath . '/' : '') . "{$className}.php";
 
         Output::current()->createFile($relative, $this->stub($className, $namespace), 'middleware', $className);
     }

@@ -3,7 +3,6 @@
 namespace LuanyCli\Commands;
 
 use LuanyCli\BaseCommand;
-use LuanyCli\Env;
 use LuanyCli\Support\Pluralizer;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;

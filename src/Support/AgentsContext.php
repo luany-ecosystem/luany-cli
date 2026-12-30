@@ -116,9 +116,10 @@ final class AgentsContext
         $out[] = "| Path | Contents |\n|---|---|";
         $out[] = '| `app/Controllers/` | Controllers (`App\\Controllers`), extending `App\\Controllers\\Controller` |';
         $out[] = '| `app/Models/` | Models |';
-        $out[] = '| `app/Http/Middleware/` | Middleware |';
+        $out[] = '| `app/Middleware/` | Middleware (`App\\Middleware`): on a route with `->middleware(...)`, or on every request in `bootstrap/app.php` |';
+        $out[] = '| `bootstrap/app.php` | The application: providers and global middleware |';
         $out[] = '| `routes/*.php` | Routes (`routes/http.php` first, then the others alphabetically) |';
-        $out[] = '| `views/` | LTE templates (`.lte`): `pages.home` → `views/pages/home.lte` |';
+        $out[] = '| `views/` | LTE templates (`.lte`): `pages.home` → `views/pages/home.lte`; error pages: `views/errors/{status}.lte` |';
         $out[] = '| `database/migrations/`, `database/seeders/` | Migrations and seeders |';
         $out[] = '| `config/*.php` | Configuration, read with `config(\'file.key\')` |';
         $out[] = '| `tests/` | PHPUnit tests |';
@@ -128,7 +129,7 @@ final class AgentsContext
         $out[] = '- Controllers return `view(\'pages.posts.index\', [...])`, `redirect(\'/posts\')`, a string, or an array (JSON).';
         $out[] = '- Validation: `$data = validate($request->body(), [\'title\' => \'required|string|max:255\']);` — returns only the validated fields; on failure it redirects back with errors.';
         $out[] = '- Models extend `Luany\\Database\\Model` and **always set** `protected string $table` (it is not inferred) and `protected array $fillable`.';
-        $out[] = '- Queries: `Post::find($id) ?? abort(404)` (a missing model is not a 404 by itself). `Post::where(\'active = ?\', [1])` takes **raw SQL with bindings**; the fluent builder is `Post::query()->where(\'active\', \'=\', 1)->get()`. Never interpolate input into SQL.';
+        $out[] = '- Queries: `Post::find($id) ?? abort(404)` (a missing model is not a 404 by itself). `Post::where(\'active\', 1)->orderBy(\'title\')->get()`, `Post::firstWhere(\'slug\', $slug)`; conditions in SQL: `Post::whereRaw(\'LOWER(title) = ?\', [$title])`. Never interpolate input into SQL.';
         $out[] = '- Views: LTE — `{{ $x }}` (escaped), `{!! $html !!}` (raw, trusted only), `@if`/`@foreach`, `@extends(\'layouts.main\')`, `@section`/`@endsection`, `@include`.';
         $out[] = '- Forms: every POST/PUT/PATCH/DELETE form needs `@csrf` (field `_token`; AJAX: header `X-CSRF-TOKEN`, with the token in a `<meta>` pushed to the `head` stack of that page, never in the layout: `csrf_token()` opens a session).';
         $out[] = '- Validation rules use names like `required|string|email|max:255`.';

@@ -5,7 +5,6 @@ namespace LuanyCli\Commands;
 use LuanyCli\BaseCommand;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
-use LuanyCli\Env;
 use LuanyCli\Output\StructuredCommand;
 
 class MakeJobCommand extends BaseCommand implements StructuredCommand

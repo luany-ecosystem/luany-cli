@@ -231,8 +231,8 @@ file change → watcher detects → debounce (40ms)
 
 ```bash
 luany make:controller Auth/LoginController    # → app/Controllers/Auth/LoginController.php
-luany make:middleware Auth/JwtMiddleware       # → app/Http/Middleware/Auth/JwtMiddleware.php
-luany make:request Auth/LoginRequest          # → app/Http/Requests/Auth/LoginRequest.php
+luany make:middleware Auth/JwtMiddleware       # → app/Middleware/Auth/JwtMiddleware.php
+luany make:request Auth/LoginRequest          # → app/Requests/Auth/LoginRequest.php
 luany make:test Feature/UserControllerTest    # → tests/Feature/UserControllerTest.php
 ```
 
@@ -254,7 +254,7 @@ luany make:request StoreUserRequest
 luany make:request Auth/LoginRequest
 ```
 
-Creates `app/Http/Requests/StoreUserRequest.php`:
+Creates `app/Requests/StoreUserRequest.php`:
 
 ```php
 public function rules(): array

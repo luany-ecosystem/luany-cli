@@ -93,7 +93,7 @@ class ServeCommand extends BaseCommand
                 . "     " . Text::t("or set FRANKENPHP_BINARY to its path. Without it, \033[36mluany serve\033[0m runs the classic server.") . "\n\n";
             return 1;
         }
-        if (!is_file($base . '/public/index.php') || !str_contains((string) file_get_contents($base . '/public/index.php'), 'Worker::')) {
+        if (!is_file($base . '/public/index.php') || preg_match('/Worker::|->run\(\)/', (string) file_get_contents($base . '/public/index.php')) !== 1) {
             echo "\n  \033[33m→\033[0m  " . Text::t('public/index.php has no worker branch, so each request will still boot the app.') . "\n"
                 . "     " . Text::t('Copy the front controller of the skeleton (luany/luany 1.16+) to use worker mode.') . "\n";
         }

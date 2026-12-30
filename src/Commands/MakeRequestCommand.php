@@ -5,7 +5,6 @@ namespace LuanyCli\Commands;
 use LuanyCli\BaseCommand;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
-use LuanyCli\Env;
 use LuanyCli\Output\StructuredCommand;
 
 class MakeRequestCommand extends BaseCommand implements StructuredCommand
@@ -32,8 +31,8 @@ class MakeRequestCommand extends BaseCommand implements StructuredCommand
         // Normalise — append 'Request' suffix if missing
         ['subPath' => $subPath, 'className' => $className] = $this->normalizeClassPath($name, 'Request');
 
-        $namespace = 'App\\Http\\Requests' . ($subPath ? '\\' . str_replace('/', '\\', $subPath) : '');
-        $relative  = 'app/Http/Requests/' . ($subPath ? $subPath . '/' : '') . "{$className}.php";
+        $namespace = 'App\\Requests' . ($subPath ? '\\' . str_replace('/', '\\', $subPath) : '');
+        $relative  = 'app/Requests/' . ($subPath ? $subPath . '/' : '') . "{$className}.php";
 
         Output::current()->createFile($relative, $this->stub($className, $namespace), 'request', $className);
     }
