@@ -313,11 +313,12 @@ class NewCommand extends BaseCommand
 
     /**
      * Build the composer command. `--` ends option parsing so the positional
-     * arguments can never be interpreted as composer options.
+     * arguments can never be interpreted as composer options. This CLI writes
+     * code for Luany 1.x, so the project is 1.x too, also after 2.0 is released.
      */
     public static function buildCommand(string $name, string $package = 'luany/luany'): string
     {
-        return 'composer create-project -- ' . escapeshellarg($package) . ' ' . escapeshellarg($name);
+        return 'composer create-project -- ' . escapeshellarg($package) . ' ' . escapeshellarg($name) . ' ' . escapeshellarg('1.*');
     }
 }
 
