@@ -25,7 +25,7 @@ class QueueForgetCommand extends AppCommand implements StructuredCommand
         $id = $args[0] ?? throw CommandError::usage('queue:forget <id|all>', 'queue:forget all');
         $queue = $this->queue();
         $out   = Output::current();
-        $all   = in_array($id, ['all', 'todos'], true);
+        $all   = $id === 'all';
         if ($out->dryRun) {
             $failed = array_filter($queue->failed(PHP_INT_MAX), static fn (array $job): bool => $all || $job['id'] === $id);
             $out->data(['count' => count($failed)]);

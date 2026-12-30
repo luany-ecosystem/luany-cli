@@ -3,63 +3,40 @@
 namespace LuanyCli\Output;
 
 use LuanyCli\CommandInterface;
-use LuanyCli\Support\Portuguese;
 
 /**
  * Message catalog with stable codes (LUANY-<AREA>-<NNN>).
  *
- * The code never changes between languages or versions; the text follows
- * the project's developer language (LUANY_DEV_LANGUAGE = en | pt).
+ * The code never changes between versions; the text may.
  * Templates use :name placeholders.
  */
 final class Messages
 {
-    /** @var array<string, array<string, string>> */
-    private static array $catalogs = [];
-
-    public function __construct(public readonly string $language = 'en')
-    {
-    }
+    /** @var array<string, string>|null */
+    private static ?array $catalog = null;
 
     /** @param array<string, string|int> $params */
     public function text(string $code, array $params = []): string
     {
-        $template = self::catalog($this->language)[$code] ?? self::catalog('en')[$code] ?? $code;
-
-        $text = self::fill($template, $params);
-
-        return $code === 'LUANY-CLI-005' ? $this->commands($text) : $text;
-    }
-
-    /** The commands named in a text, as the developer calls them. */
-    public function commands(string $text): string
-    {
-        return $this->language === 'pt' ? Portuguese::commands($text) : $text;
+        return self::fill(self::catalog()[$code] ?? $code, $params);
     }
 
     /** What a command does, for the list and --help. */
     public function describe(CommandInterface $command): string
     {
-        return self::catalog($this->language)['cmd.' . $command->name()] ?? $command->description();
+        return self::catalog()['cmd.' . $command->name()] ?? $command->description();
     }
 
-    /** "Controller created" / "Controlador criado" for a generated kind. */
+    /** "Controller created" for a generated kind. */
     public function created(string $kind): string
     {
         return $this->text("kind.{$kind}.created");
     }
 
     /** @return array<string, string> */
-    public static function catalog(string $language): array
+    public static function catalog(): array
     {
-        if (!isset(self::$catalogs[$language])) {
-            $file = dirname(__DIR__) . "/Resources/messages/{$language}.php";
-            /** @var array<string, string> $catalog */
-            $catalog = is_file($file) ? require $file : [];
-            self::$catalogs[$language] = $catalog;
-        }
-
-        return self::$catalogs[$language];
+        return self::$catalog ??= require dirname(__DIR__) . '/Resources/messages/en.php';
     }
 
     /** @param array<string, string|int> $params */

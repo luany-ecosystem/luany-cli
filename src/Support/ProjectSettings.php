@@ -6,7 +6,7 @@ namespace LuanyCli\Support;
  * Project settings the CLI needs without booting the app: read from the real
  * environment first, then from the project's .env.
  *
- *   ProjectSettings::get($base, 'LUANY_DEV_LANGUAGE', 'en');
+ *   ProjectSettings::get($base, 'DB_CONNECTION', 'sqlite');
  */
 final class ProjectSettings
 {
@@ -23,13 +23,5 @@ final class ProjectSettings
         }
 
         return $default;
-    }
-
-    /** Language of the messages for developers: "en" or "pt" (LUANY_DEV_LANGUAGE). */
-    public static function devLanguage(string $base): string
-    {
-        $language = self::get($base, 'LUANY_DEV_LANGUAGE', 'en');
-
-        return str_starts_with($language, 'pt') ? 'pt' : 'en';
     }
 }

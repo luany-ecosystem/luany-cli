@@ -7,25 +7,9 @@ use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
 use LuanyCli\Env;
 use LuanyCli\Output\StructuredCommand;
-use LuanyCli\Support\Portuguese;
 
 class MakeRequestCommand extends BaseCommand implements StructuredCommand
 {
-    private const PORTUGUESE = [
-        'private Request $request' => 'private Request $requisicao',
-        '$this->request->'         => '$this->requisicao->',
-        "The data to validate (defaults to the full request body).\n     * Override to restrict which keys are validated."
-            => "Os dados a validar: por omissão, todo o corpo do pedido.\n     * Altere-o para validar só alguns campos.",
-        "Validation rules.\n     * Keys are field names; values are pipe-separated rule strings.\n     *\n     * Supported rules:\n     *   required, string, email, numeric, min:{n}, max:{n},\n     *   in:{a},{b}, confirmed, unique:{table},{column}"
-            => "As regras de cada campo, separadas por |. Algumas:\n     *   obrigatorio, opcional, texto, email, numerico, min:{n}, max:{n},\n     *   em:{a},{b}, confirmado, unico:{tabela},{coluna}",
-        "// 'name'  => 'required|string|min:2|max:255',"      => "// 'nome'  => 'obrigatorio|texto|min:2|max:255',",
-        "// 'email' => 'required|email|unique:users,email',"  => "// 'email' => 'obrigatorio|email|unico:utilizadores,email',",
-        'Whether validation passed.'                          => 'Se os dados são válidos.',
-        'Whether validation failed.'                          => 'Se algum campo não é válido.',
-        'Get validation error messages grouped by field.'     => 'As mensagens de erro de cada campo.',
-        'Get only the data that passed validation.'           => 'Só os dados que passaram na validação.',
-    ];
-
     public function name(): string
     {
         return 'make:request';
@@ -51,12 +35,7 @@ class MakeRequestCommand extends BaseCommand implements StructuredCommand
         $namespace = 'App\\Http\\Requests' . ($subPath ? '\\' . str_replace('/', '\\', $subPath) : '');
         $relative  = 'app/Http/Requests/' . ($subPath ? $subPath . '/' : '') . "{$className}.php";
 
-        $stub = $this->stub($className, $namespace);
-        if (Portuguese::mode(Env::basePath())['code']) {
-            $stub = strtr($stub, self::PORTUGUESE);
-        }
-
-        Output::current()->createFile($relative, $stub, 'request', $className);
+        Output::current()->createFile($relative, $this->stub($className, $namespace), 'request', $className);
     }
 
     private function stub(string $name, string $namespace): string

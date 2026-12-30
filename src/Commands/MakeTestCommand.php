@@ -7,7 +7,6 @@ use LuanyCli\Env;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
-use LuanyCli\Support\Portuguese;
 
 class MakeTestCommand extends BaseCommand implements StructuredCommand
 {
@@ -36,17 +35,7 @@ class MakeTestCommand extends BaseCommand implements StructuredCommand
         $namespace = 'Tests' . ($subPath ? '\\' . str_replace('/', '\\', $subPath) : '');
         $relative  = 'tests/' . ($subPath ? $subPath . '/' : '') . "{$className}.php";
 
-        $stub = $this->stub($className, $namespace);
-        if (Portuguese::mode(Env::basePath())['code']) {
-            $stub = strtr($stub, [
-                'test_the_home_page_opens' => 'test_a_pagina_inicial_abre',
-                'test_example'             => 'test_exemplo',
-                'Set up test fixtures here' => 'Preparar os dados do teste',
-                'Clean up after tests here' => 'Limpar depois do teste',
-            ]);
-        }
-
-        Output::current()->createFile($relative, $stub, 'test', $className);
+        Output::current()->createFile($relative, $this->stub($className, $namespace), 'test', $className);
     }
 
     private function stub(string $name, string $namespace): string

@@ -9,20 +9,20 @@ use LuanyCli\Env;
  * Output — how structured commands report.
  *
  * Human mode prints lines as they happen. With --json nothing is printed
- * until the end, when the luany.cli/1 envelope is written:
+ * until the end, when the luany.cli/2 envelope is written:
  *
- *   {"schema":"luany.cli/1","ok":true,"command":"make:model","cli_version":"1.11.0",
+ *   {"schema":"luany.cli/2","ok":true,"command":"make:model","cli_version":"2.0.0",
  *    "dry_run":false,"data":{},"plan":[{"op":"create","path":"app/Models/Post.php",
  *    "applied":true,"diff":"..."}],"messages":[{"code":"LUANY-MAKE-003","level":"success","text":"..."}]}
  *
  * "schema" is the format version, independent of the CLI version: new fields
- * keep it, removing or changing a field moves it to luany.cli/2.
+ * keep it, removing or changing a field moves it to luany.cli/3.
  *
  * With --dry-run, files are planned (with a unified diff) but never written.
  */
 final class Output
 {
-    public const SCHEMA = 'luany.cli/1';
+    public const SCHEMA = 'luany.cli/2';
 
     private static ?self $current = null;
 
@@ -44,9 +44,8 @@ final class Output
         public readonly string $command = '',
         public readonly bool $json = false,
         public readonly bool $dryRun = false,
-        string $language = 'en',
     ) {
-        $this->text = new Messages($language);
+        $this->text = new Messages();
     }
 
     /** The output of the running command (a plain human one in tests). */
@@ -189,7 +188,7 @@ final class Output
             $envelope['error'] = [
                 'code'    => $error->messageCode,
                 'message' => $this->text->text($error->messageCode, $error->params),
-                'hint'    => $error->hint === null ? null : $this->text->commands($error->hint),
+                'hint'    => $error->hint,
             ];
         }
 

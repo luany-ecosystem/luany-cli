@@ -7,7 +7,6 @@ use LuanyCli\Env;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
-use LuanyCli\Support\Portuguese;
 
 class MakePolicyCommand extends BaseCommand implements StructuredCommand
 {
@@ -39,34 +38,18 @@ class MakePolicyCommand extends BaseCommand implements StructuredCommand
             throw CommandError::usage('make:policy <Model>', 'make:policy Post');
         }
 
-        Output::current()->createFile($relative, $this->stub($className, $below, $model, $this->userModel()), 'policy', $className);
+        Output::current()->createFile($relative, $this->stub($className, $below, $model), 'policy', $className);
     }
 
-    /** The class of the users: User, or Utilizador in a project made by the Portuguese starter. */
-    private function userModel(): string
+    private function stub(string $name, string $below, string $model): string
     {
-        $models = Env::basePath() . '/app/Models/';
-
-        return !is_file($models . 'User.php') && is_file($models . 'Utilizador.php') ? 'Utilizador' : 'User';
-    }
-
-    private function stub(string $name, string $below, string $model, string $user): string
-    {
-        $pt       = Portuguese::writes(Env::basePath(), 'Permissoes');
         $variable = lcfirst($model);
-        if (in_array($variable, [$pt ? 'utilizador' : 'user', 'this'], true)) {
-            $variable = $pt ? 'registo' : 'record';
+        if (in_array($variable, ['user', 'this'], true)) {
+            $variable = 'record';
         }
-        $imports = array_unique(["use App\\Models{$below}\\{$model};", "use App\\Models\\{$user};"]);
+        $imports = array_unique(["use App\\Models{$below}\\{$model};", 'use App\\Models\\User;']);
         sort($imports);
         $imports = implode("\n", $imports);
-
-        if ($pt) {
-            return Portuguese::stub('policy', [
-                'namespace' => "App\\Policies{$below}", 'imports' => $imports, 'class' => $name,
-                'model' => $model, 'variable' => $variable, 'user' => $user,
-            ]);
-        }
 
         return <<<PHP
 <?php
@@ -78,27 +61,27 @@ namespace App\\Policies{$below};
 /**
  * Who may do what with a {$model}: authorize('update', \${$variable}) asks update().
  *
- * Only true allows. Guests are refused, unless a method accepts them (?{$user} \$user).
+ * Only true allows. Guests are refused, unless a method accepts them (?User \$user).
  */
 class {$name}
 {
-    public function view({$user} \$user, {$model} \${$variable}): bool
+    public function view(User \$user, {$model} \${$variable}): bool
     {
         return false;
     }
 
     /** authorize('create', {$model}::class) */
-    public function create({$user} \$user): bool
+    public function create(User \$user): bool
     {
         return false;
     }
 
-    public function update({$user} \$user, {$model} \${$variable}): bool
+    public function update(User \$user, {$model} \${$variable}): bool
     {
         return false;
     }
 
-    public function delete({$user} \$user, {$model} \${$variable}): bool
+    public function delete(User \$user, {$model} \${$variable}): bool
     {
         return false;
     }

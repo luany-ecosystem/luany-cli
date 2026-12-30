@@ -106,7 +106,6 @@ luany <command> [arguments]
 luany new my-app
 luany new my-app --database=pgsql --git        # skip the questions
 luany new my-app -n                            # non-interactive: SQLite, migrated
-luany new my-app --starter                     # luany/starter: in Portuguese, with accounts
 ```
 
 Creates the project, then asks a few questions **before** composer runs:
@@ -123,9 +122,7 @@ Creates the project, then asks a few questions **before** composer runs:
 - **SQLite**: the database file is created and the migrations run — `luany dev` works right away.
 - **MySQL / PostgreSQL**: host, port, database, user and password are written to `.env`; run `luany migrate` once the database exists.
 
-In Portuguese (`luany novo`), it also asks whether to create the starter, which is written in Portuguese, or an empty project, and sets `LUANY_DEV_LANGUAGE=pt`.
-
-Options: `--starter` / `--no-starter`, `--database=sqlite|mysql|pgsql`, `--git` / `--no-git`, `--no-migrate`, `-n` / `--no-interaction`.
+Options: `--database=sqlite|mysql|pgsql`, `--git` / `--no-git`, `--no-migrate`, `-n` / `--no-interaction`.
 
 ## luany doctor
 
@@ -442,25 +439,6 @@ Generated models set `$timestamps = true` (the model writes `created_at` /
 `updated_at`). Views format dates and show booleans as Yes/No. Requires
 luany/database ≥ 1.3 and luany/framework ≥ 1.2.
 
-## Luany em Português
-
-Every command has a Portuguese name (`luany criar:controlador`, `luany migrar`, `luany rota:listar`…); the English names keep working. With `LUANY_DEV_LANGUAGE=pt`, messages and `luany list` are in Portuguese.
-
-Outside a project, `luany novo` answers in Portuguese, and so does every command when the system language is Portuguese. `luany ajuda <comando>` explains a command.
-
-With `LUANY_SYNTAX=pt` the generators write Portuguese views; with `luany/pt` installed too, the PHP is Portuguese:
-
-```bash
-luany criar:funcionalidade Autor nome:texto bio:texto_longo? ativo:booleano papel_id:estrangeira
-# app/Models/Autor.php            class Autor extends Modelo, $tabela = 'autores'
-# app/Controllers/AutorControlador.php   validar(…, ['nome' => ['obrigatorio', 'texto', 'max:255']])
-# database/migrations/…_create_autores_table.php   $t->chaveEstrangeira('papel_id')->restrita('papeis')
-# routes/autores.php              Rota::recurso('autores', AutorControlador::class, ['caminhos' => …])
-# views/pages/autores/            lista.lte, ver.lte, criar.lte, editar.lte
-```
-
-The addresses are `/autores/criar` and `/autores/{id}/editar` with luany/pt 1.4; with an earlier version, `/autores/create` and `/autores/{id}/edit`.
-
 ---
 
 ## --json, --dry-run and message codes
@@ -484,14 +462,14 @@ luany make:model Post --json             # machine-readable result
 luany make:model Post --dry-run --json   # both
 ```
 
-`--json` prints one envelope (format `luany.cli/1`):
+`--json` prints one envelope (format `luany.cli/2`):
 
 ```json
 {
-  "schema": "luany.cli/1",
+  "schema": "luany.cli/2",
   "ok": true,
   "command": "make:model",
-  "cli_version": "1.11.0",
+  "cli_version": "2.0.0",
   "dry_run": true,
   "data": {},
   "plan": [{ "op": "create", "path": "app/Models/Post.php", "applied": false, "diff": "--- /dev/null\n+++ b/app/Models/Post.php\n..." }],
@@ -499,11 +477,11 @@ luany make:model Post --dry-run --json   # both
 }
 ```
 
-On failure `ok` is `false`, the exit code is non-zero and `error` holds `code`, `message` and `hint`. `schema` is the format version: new fields keep it, removing or changing one moves it to `luany.cli/2`.
+On failure `ok` is `false`, the exit code is non-zero and `error` holds `code`, `message` and `hint`. `schema` is the format version: new fields keep it, removing or changing one moves it to `luany.cli/3`.
 
 Commands that do not support the flags yet refuse them (`LUANY-CLI-002` / `LUANY-CLI-003`) instead of running for real.
 
-**Message codes** (`LUANY-<AREA>-<NNN>`) never change between versions or languages. Messages are in English, or in Portuguese with `LUANY_DEV_LANGUAGE=pt` in the environment or the project's `.env`.
+**Message codes** (`LUANY-<AREA>-<NNN>`) never change between versions.
 
 ---
 

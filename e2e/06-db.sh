@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Scenario 6 — a real database server (MySQL / PostgreSQL: local containers
-# or CI services): copies the blog (01), the loja (03) and the starter (04),
+# or CI services): copies the blog (01) and the starter (04),
 # points them at the server and runs those scenarios again, plus migrations.
-# Usage: 06-db.sh <mysql|pgsql> <blog dir> <starter dir> <loja dir> <work dir>
+# Usage: 06-db.sh <mysql|pgsql> <blog dir> <starter dir> <work dir>
 # Servers: see e2e/README.md (luany-e2e-mysql :3319, luany-e2e-pgsql :5439).
 . "$(dirname "$0")/lib.sh"
-DRIVER=$1; BLOG=$2; STARTER=$3; LOJA=$4; WORK=$5
+DRIVER=$1; BLOG=$2; STARTER=$3; WORK=$4
 HERE=$(cd "$(dirname "$0")" && pwd)
 case "$DRIVER" in
     mysql) PORT_DB=3319 ;;
@@ -60,12 +60,6 @@ OUT=$(luany migrate 2>&1) && ok "migrate again" || fail "migrate again" "$OUT"
 OUT=$(luany migrate:fresh --force 2>&1) && tables e2e_blog | grep -q posts && ok "migrate:fresh --force" || fail "migrate:fresh" "$OUT"
 cd "$HERE"
 R=$(bash 01-blog.sh "$B" 8161 2>&1); printf '%s\n' "$R" | grep -E "✗" ; printf '%s' "$R" | grep -q " 0 failed" && ok "scenario 01 (CRUD over HTTP) on $DRIVER: $(printf '%s' "$R" | grep -oE '[0-9]+ passed')" || fail "scenario 01 on $DRIVER" "$(printf '%s' "$R" | grep -E 'passed')"
-
-section "Loja (PT, decimal, boolean) on $DRIVER"
-L="$WORK/loja-$DRIVER"; rm -rf "$L"; cp -r "$LOJA" "$L"
-fresh_db e2e_loja; use_db "$L" e2e_loja
-(cd "$L" && luany migrar >/dev/null 2>&1) && ok "migrar" || fail "migrar"
-R=$(bash 03-loja.sh "$L" 8163 2>&1); printf '%s\n' "$R" | grep -E "✗" -A2; printf '%s' "$R" | grep -q " 0 failed" && ok "scenario 03 (PT CRUD) on $DRIVER: $(printf '%s' "$R" | grep -oE '[0-9]+ passed')" || fail "scenario 03 on $DRIVER" "$(printf '%s' "$R" | grep -E 'passed')"
 
 section "Starter on $DRIVER"
 S="$WORK/starter-$DRIVER"; rm -rf "$S"; cp -r "$STARTER" "$S"

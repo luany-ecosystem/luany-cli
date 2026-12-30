@@ -7,7 +7,6 @@ use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
 use LuanyCli\Env;
 use LuanyCli\Output\StructuredCommand;
-use LuanyCli\Support\Portuguese;
 
 class MakeSeederCommand extends BaseCommand implements StructuredCommand
 {
@@ -31,18 +30,8 @@ class MakeSeederCommand extends BaseCommand implements StructuredCommand
         }
 
         $name = $this->normalizeName($name, 'Seeder');
-        $stub = $this->stub($name);
-        if (Portuguese::mode(Env::basePath())['code']) {
-            $stub = strtr($stub, [
-                'Portable across SQLite, MySQL and PostgreSQL. With a model:' => 'Funciona em SQLite, MySQL e PostgreSQL. Com um modelo:',
-                'Or with plain SQL:' => 'Ou com SQL:',
-                "Models\\User::create(['name'" => "Models\\Utilizador::criar(['nome'",
-                'INTO users (name,' => 'INTO utilizadores (nome,',
-                'ada@example.com'   => 'ada@exemplo.ao',
-            ]);
-        }
 
-        Output::current()->createFile("database/seeders/{$name}.php", $stub, 'seeder', $name, existsIsError: true);
+        Output::current()->createFile("database/seeders/{$name}.php", $this->stub($name), 'seeder', $name, existsIsError: true);
     }
 
     private function stub(string $class): string

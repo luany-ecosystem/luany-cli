@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   e2e:
-    name: Scenarios 01–07
+    name: Scenarios
     runs-on: ubuntu-latest
     timeout-minutes: 40
 

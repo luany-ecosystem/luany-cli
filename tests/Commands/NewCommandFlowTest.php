@@ -35,12 +35,10 @@ class NewCommandFlowTest extends TestCase
 
             public function __construct(private string $input, private bool $tty) {}
 
-            public string $package = '';
-            protected function createProject(string $name, string $package = 'luany/luany'): bool
+            protected function createProject(string $name): bool
             {
-                $this->package = $package;
                 mkdir($name . '/database', 0777, true);
-                file_put_contents($name . '/.env.example', "APP_NAME=Luany\nDB_CONNECTION=sqlite\nDB_NAME=database/database.sqlite\nLUANY_DEV_LANGUAGE=en\n# DB_HOST=127.0.0.1\n");
+                file_put_contents($name . '/.env.example', "APP_NAME=Luany\nDB_CONNECTION=sqlite\nDB_NAME=database/database.sqlite\n# DB_HOST=127.0.0.1\n");
                 return true;
             }
 
@@ -136,31 +134,5 @@ class NewCommandFlowTest extends TestCase
         $this->assertFalse($cmd->migrated);
         $this->assertStringContainsString('pdo_sqlite missing', $out);
         $this->assertStringContainsString('luany migrate', $out);
-    }
-
-    public function test_in_english_the_starter_is_an_option_and_not_a_question(): void
-    {
-        $cmd = $this->command("1\n", true);
-        $out = $this->exec($cmd, ['shop']);
-        $this->assertSame('luany/luany', $cmd->package);
-        $this->assertStringNotContainsString('starter', $out);
-        $this->assertStringContainsString('LUANY_DEV_LANGUAGE=en', (string) file_get_contents($this->dir . '/shop/.env'));
-
-        $cmd = $this->command('', false);
-        $this->exec($cmd, ['conta', '--starter']);
-        $this->assertSame('luany/starter', $cmd->package);
-    }
-
-    public function test_in_portuguese_it_asks_which_project(): void
-    {
-        Output::begin(new Output(language: 'pt'));
-        foreach ([['a', "\n", true, [], 'luany/starter'], ['b', "2\n", true, [], 'luany/luany'], ['c', "vazio\n", true, [], 'luany/luany'],
-            ['d', '', true, ['--no-starter'], 'luany/luany'], ['e', '', false, [], 'luany/luany'], ['f', '', false, ['--starter'], 'luany/starter']] as [$name, $input, $tty, $args, $package]) {
-            $cmd = $this->command($input, $tty);
-            $out = $this->exec($cmd, [$name, '--database=sqlite', ...$args]);
-            $this->assertSame($package, $cmd->package, $name);
-            $this->assertSame($tty && $args === [], str_contains($out, 'em português, com registo'), $name);
-            $this->assertStringContainsString('LUANY_DEV_LANGUAGE=pt', (string) file_get_contents("{$this->dir}/{$name}/.env"));
-        }
     }
 }

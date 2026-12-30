@@ -61,21 +61,13 @@ class MakePolicyCommandTest extends TestCase
         $this->assertSame(0, $status, implode("\n", $output));
     }
 
-    public function test_the_users_of_a_project_in_portuguese(): void
-    {
-        touch($this->baseDir . '/app/Models/Utilizador.php');
-        $this->make('Artigo');
-        $code = (string) file_get_contents($this->baseDir . '/app/Policies/ArtigoPolicy.php');
-        $this->assertStringContainsString('update(Utilizador $user, Artigo $artigo)', $code);
-    }
-
     public function test_a_name_cannot_leave_the_directory(): void
     {
         $this->expectException(\Throwable::class);
         $this->make('../../Evil');
     }
 
-    public function test_every_kind_of_file_has_a_message_in_both_languages(): void
+    public function test_every_kind_of_file_has_a_message(): void
     {
         $kinds = [];
         foreach (glob(dirname(__DIR__, 2) . '/src/Commands/*.php') ?: [] as $file) {
@@ -83,11 +75,9 @@ class MakePolicyCommandTest extends TestCase
             $kinds = [...$kinds, ...$found[1]];
         }
         $this->assertContains('policy', $kinds);
-        foreach (['en', 'pt'] as $language) {
-            $messages = require dirname(__DIR__, 2) . "/src/Resources/messages/{$language}.php";
-            foreach (array_unique($kinds) as $kind) {
-                $this->assertArrayHasKey("kind.{$kind}.created", $messages, $language);
-            }
+        $messages = \LuanyCli\Output\Messages::catalog();
+        foreach (array_unique($kinds) as $kind) {
+            $this->assertArrayHasKey("kind.{$kind}.created", $messages);
         }
     }
 }

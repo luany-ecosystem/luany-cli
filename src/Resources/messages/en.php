@@ -1,6 +1,6 @@
 <?php
 
-// Messages for developers, English. Codes never change; see pt.php.
+// Messages for developers. Codes never change.
 return [
     'LUANY-CLI-001' => ':message',
     'LUANY-CLI-002' => 'The command [:command] does not support --json yet.',
@@ -99,14 +99,6 @@ return [
     'LUANY-SEED-005' => 'Would run the seeder :class (dry run, nothing written).',
     'LUANY-SEED-006' => 'No seeders directory found — skipping.',
 
-    'LUANY-COMPILE-001' => 'luany/lphp is not installed in this project: composer require luany/lphp',
-    'LUANY-COMPILE-002' => 'Compiled: :path',
-    'LUANY-COMPILE-003' => ':path: the generated .php is out of date, empty or missing — run luany compile',
-    'LUANY-COMPILE-004' => 'All generated .php files are up to date.',
-    'LUANY-COMPILE-005' => 'Would compile: :path',
-    'LUANY-COMPILE-006' => ':message',
-    'LUANY-COMPILE-007' => 'Nothing to compile.',
-    'LUANY-COMPILE-008' => ':count generated .php file(s) out of date.',
 
     'LUANY-DOCTOR-001' => 'Run inside a Luany project for a full health check.',
 

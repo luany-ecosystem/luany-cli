@@ -23,7 +23,7 @@ new_mail_link() {
 cookie() { awk -v n="$1" '$6 == n { print $7 }' "$JAR" | tail -1; }
 
 section "Setup"
-luany migrar >/dev/null 2>&1 && ok "luany migrar" || fail "luany migrar"
+luany migrate >/dev/null 2>&1 && ok "luany migrate" || fail "luany migrate"
 rm -rf storage/rate-limits  # rate-limit counters from earlier runs
 start_server "$APP" "$PORT" AUTH_THROTTLE_MAX=100
 

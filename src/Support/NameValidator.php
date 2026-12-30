@@ -75,8 +75,8 @@ final class NameValidator
 
     /** Classes and variables the generated model and controller already use. */
     private const USED_NAMES = [
-        'model', 'modelo', 'controller', 'request', 'response', 'schema', 'blueprint', 'migration', 'belongsto', 'pertencea',
-        'esquema', 'tabela', 'this', 'id', 'validated', 'validados', 'requisicao',
+        'model', 'controller', 'request', 'response', 'schema', 'blueprint', 'migration', 'belongsto',
+        'this', 'id', 'validated',
     ];
 
     /**
@@ -186,8 +186,8 @@ final class NameValidator
         if (!in_array($type, FieldParser::TYPES, true)) {
             throw new InvalidNameException(
                 $field === ''
-                    ? Text::t('Unknown field type [{type}] — valid types: {types}.', ['type' => $type, 'types' => Portuguese::fieldTypes()])
-                    : Text::t('Unknown field type [{type}] for field [{field}] — valid types: {types}.', ['type' => $type, 'field' => $field, 'types' => Portuguese::fieldTypes()])
+                    ? Text::t('Unknown field type [{type}] — valid types: {types}.', ['type' => $type, 'types' => implode(', ', FieldParser::TYPES)])
+                    : Text::t('Unknown field type [{type}] for field [{field}] — valid types: {types}.', ['type' => $type, 'field' => $field, 'types' => implode(', ', FieldParser::TYPES)])
             );
         }
 

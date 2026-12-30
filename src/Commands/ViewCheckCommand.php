@@ -163,8 +163,6 @@ class ViewCheckCommand extends BaseCommand implements StructuredCommand
         }
 
         $compiler = $engine->getCompiler();
-        // LTE >= 1.4: the engine's own parser carries the project's syntax
-        // (Portuguese directive aliases); older engines build a plain one.
         // The project's luany/lte may be older than the CLI's (getParser: 1.4).
         $parser = is_callable([$engine, 'getParser'])
             ? $engine->getParser()
@@ -207,28 +205,7 @@ class ViewCheckCommand extends BaseCommand implements StructuredCommand
             }
         }
 
-        $engine = new \Luany\Lte\Engine($views, sys_get_temp_dir() . '/luany_view_check_' . md5($views));
-        $syntax = self::syntax($base);
-        if ($syntax !== 'en' && is_callable([$engine, 'setSyntax'])) { // luany/lte >= 1.4
-            $engine->setSyntax($syntax);
-        }
-
-        return $engine;
-    }
-
-    /**
-     * Template syntax without booting the app: LUANY_SYNTAX from the real
-     * environment, then from the project's .env. Defaults to "en".
-     */
-    private static function syntax(string $base): string
-    {
-        $value = getenv('LUANY_SYNTAX');
-        if (!is_string($value) || $value === '') {
-            $env   = @file_get_contents($base . '/.env');
-            $value = is_string($env) && preg_match('/^\s*LUANY_SYNTAX\s*=\s*["\']?([a-z]+)/mi', $env, $m) === 1 ? $m[1] : 'en';
-        }
-
-        return strtolower(trim($value));
+        return new \Luany\Lte\Engine($views, sys_get_temp_dir() . '/luany_view_check_' . md5($views));
     }
 
     /**
