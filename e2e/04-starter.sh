@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Scenario 4 — luany/starter (composer create-project): accounts end to end.
 # Register, email verification (log mailer), login/logout, password reset,
-# Portuguese validation, throttling.
+# validation, throttling.
 # Usage: 04-starter.sh <project dir> [port]
 . "$(dirname "$0")/lib.sh"
 APP=$1; PORT=${2:-8104}
 cd "$APP"
-EMAIL="ana.$RANDOM@exemplo.ao"; PASS="segredo-123"; NEW_PASS="nova-senha-456"
+EMAIL="ana.$RANDOM@example.com"; PASS="secret-123"; NEW_PASS="new-secret-456"
 
 # last link to <path> written by the log mailer (text part: "label (URL)")
 mail_link() {
@@ -28,91 +28,91 @@ rm -rf storage/rate-limits  # rate-limit counters from earlier runs
 start_server "$APP" "$PORT" AUTH_THROTTLE_MAX=100
 
 section "Guests"
-req GET /;        expect_status 200 "início"; expect_body 'lang="pt-AO"' "html lang=pt-AO"
-req GET /painel;  expect_status 302 "painel without a session"; expect_location /entrar "→ entrar"
+req GET /;        expect_status 200 "home"; expect_body 'lang="en"' "html lang=en"
+req GET /dashboard;  expect_status 302 "dashboard without a session"; expect_location /login "→ login"
 
 section "Register"
-OLD_VERIFY=$(mail_link /email/verificar); OLD_RESET=$(mail_link /redefinir-palavra-passe)
-req GET /registo; T=$(token)
-req POST /registo --data-urlencode "_token=$T" -d nome= --data-urlencode "email=nao-e-email" -d password=curta -d password_confirmation=outra
-expect_location /registo "invalid → back to registo"
-req GET /registo; T=$(token)
-expect_body 'class="erro"' "errors shown"
-expect_body 'obrigatório' "required message in Portuguese"
-expect_body 'value="nao-e-email"' "email kept after the error"
-expect_no_body 'value="curta"' "password never repopulated"
+OLD_VERIFY=$(mail_link /email/verify); OLD_RESET=$(mail_link /reset-password)
+req GET /register; T=$(token)
+req POST /register --data-urlencode "_token=$T" -d name= --data-urlencode "email=not-an-email" -d password=short -d password_confirmation=other
+expect_location /register "invalid → back to register"
+req GET /register; T=$(token)
+expect_body 'class="error"' "errors shown"
+expect_body 'required' "required message"
+expect_body 'value="not-an-email"' "email kept after the error"
+expect_no_body 'value="short"' "password never repopulated"
 
-req POST /registo --data-urlencode "_token=$T" -d nome=Ana --data-urlencode "email=$EMAIL" -d password="$PASS" -d password_confirmation="$PASS"
-expect_location /painel "registered → painel"
-req GET /painel;  expect_location /email/verificar-aviso "unverified → verificar-aviso"
-req GET /email/verificar-aviso; expect_status 200 "verificar-aviso page"
+req POST /register --data-urlencode "_token=$T" -d name=Ana --data-urlencode "email=$EMAIL" -d password="$PASS" -d password_confirmation="$PASS"
+expect_location /dashboard "registered → dashboard"
+req GET /dashboard;  expect_location /email/verify-notice "unverified → verify-notice"
+req GET /email/verify-notice; expect_status 200 "verify-notice page"
 
 section "Email verification"
-LINK=$(new_mail_link /email/verificar "$OLD_VERIFY")
+LINK=$(new_mail_link /email/verify "$OLD_VERIFY")
 [ -n "$LINK" ] && ok "verification email in storage/logs" || fail "no verification link in the log"
 BAD=$(printf '%s' "$LINK" | sed 's/signature=0/signature=X/; t; s/signature=./signature=0/')
 [ "$BAD" != "$LINK" ] || fail "could not tamper the link"
 req GET "$BAD"; expect_status 403 "tampered signature → 403"
-req GET "$LINK";  expect_location /painel "valid link → painel"
-req GET /painel;  expect_status 200 "painel after verification"; expect_body "Ana" "painel shows the name"
+req GET "$LINK";  expect_location /dashboard "valid link → dashboard"
+req GET /dashboard;  expect_status 200 "dashboard after verification"; expect_body "Ana" "dashboard shows the name"
 
 section "Logout / login"
 SESSION_BEFORE=$(cookie PHPSESSID)
-req GET /painel; T=$(token)
-req POST /sair --data-urlencode "_token=$T"; expect_location / "sair → início"
-req GET /painel;  expect_location /entrar "after sair, painel needs login"
+req GET /dashboard; T=$(token)
+req POST /logout --data-urlencode "_token=$T"; expect_location / "logout → home"
+req GET /dashboard;  expect_location /login "after logout, dashboard needs login"
 
-req GET /entrar; T=$(token)
-req POST /entrar --data-urlencode "_token=$T" --data-urlencode "email=$EMAIL" -d password=errada
-expect_location /entrar "wrong password → entrar"
-req GET /entrar; expect_body 'class="erro"' "login error shown"; expect_body "value=\"$EMAIL\"" "email kept"
+req GET /login; T=$(token)
+req POST /login --data-urlencode "_token=$T" --data-urlencode "email=$EMAIL" -d password=wrong
+expect_location /login "wrong password → login"
+req GET /login; expect_body 'class="error"' "login error shown"; expect_body "value=\"$EMAIL\"" "email kept"
 T=$(token)
 GUEST_SESSION=$(cookie PHPSESSID)
-req POST /entrar --data-urlencode "_token=$T" --data-urlencode "email=${EMAIL^^}" -d password="$PASS"
-expect_location /painel "login (email in capitals) → painel"
+req POST /login --data-urlencode "_token=$T" --data-urlencode "email=${EMAIL^^}" -d password="$PASS"
+expect_location /dashboard "login (email in capitals) → dashboard"
 [ -n "$GUEST_SESSION" ] && [ "$(cookie PHPSESSID)" != "$GUEST_SESSION" ] && ok "session id regenerated on login" \
     || fail "session id not regenerated on login" "$(cat "$JAR")"
-req GET /entrar;  expect_location /painel "logged in: entrar → painel"
-req GET /painel; T=$(token); req POST /sair --data-urlencode "_token=$T"
+req GET /login;  expect_location /dashboard "logged in: login → dashboard"
+req GET /dashboard; T=$(token); req POST /logout --data-urlencode "_token=$T"
 
 section "Duplicate email"
-req GET /registo; T=$(token)
-req POST /registo --data-urlencode "_token=$T" -d nome=Outra --data-urlencode "email=$EMAIL" -d password="$PASS" -d password_confirmation="$PASS"
-expect_location /registo "duplicate → back"; req GET /registo; expect_body 'class="erro"' "duplicate email error"
+req GET /register; T=$(token)
+req POST /register --data-urlencode "_token=$T" -d name=Other --data-urlencode "email=$EMAIL" -d password="$PASS" -d password_confirmation="$PASS"
+expect_location /register "duplicate → back"; req GET /register; expect_body 'class="error"' "duplicate email error"
 T=$(token)
-req POST /registo --data-urlencode "_token=$T" -d nome=Outra --data-urlencode "email=${EMAIL^^}" -d password="$PASS" -d password_confirmation="$PASS"
-expect_location /registo "duplicate in capitals → back, not 500"
+req POST /register --data-urlencode "_token=$T" -d name=Other --data-urlencode "email=${EMAIL^^}" -d password="$PASS" -d password_confirmation="$PASS"
+expect_location /register "duplicate in capitals → back, not 500"
 
 section "Password reset"
-req GET /recuperar-palavra-passe; T=$(token)
-req POST /recuperar-palavra-passe --data-urlencode "_token=$T" -d email=ninguem@exemplo.ao
-expect_location /recuperar-palavra-passe "unknown email: same answer"
-req GET /recuperar-palavra-passe; expect_body "Se o email estiver registado" "no account enumeration"; T=$(token)
-req POST /recuperar-palavra-passe --data-urlencode "_token=$T" --data-urlencode "email=$EMAIL"
-LINK=$(new_mail_link /redefinir-palavra-passe "$OLD_RESET")
+req GET /forgot-password; T=$(token)
+req POST /forgot-password --data-urlencode "_token=$T" -d email=nobody@example.com
+expect_location /forgot-password "unknown email: same answer"
+req GET /forgot-password; expect_body "If the email is registered" "no account enumeration"; T=$(token)
+req POST /forgot-password --data-urlencode "_token=$T" --data-urlencode "email=$EMAIL"
+LINK=$(new_mail_link /reset-password "$OLD_RESET")
 [ -n "$LINK" ] && ok "reset email in storage/logs" || fail "no reset link in the log"
-req GET "$LINK"; expect_status 200 "redefinir page"; T=$(token)
+req GET "$LINK"; expect_status 200 "reset page"; T=$(token)
 RTOKEN=$(printf '%s' "$BODY" | grep -oP 'name="token"[^>]*value="\K[^"]+|value="\K[^"]+(?="[^>]*name="token")' | head -1)
-req POST /redefinir-palavra-passe --data-urlencode "_token=$T" -d token="$RTOKEN" --data-urlencode "email=$EMAIL" -d password="$NEW_PASS" -d password_confirmation="$NEW_PASS"
-expect_location /entrar "password reset → entrar"
-req GET /entrar; T=$(token)
-req POST /entrar --data-urlencode "_token=$T" --data-urlencode "email=$EMAIL" -d password="$PASS"
-expect_location /entrar "old password refused"
-req GET /entrar; T=$(token)
-req POST /entrar --data-urlencode "_token=$T" --data-urlencode "email=$EMAIL" -d password="$NEW_PASS"
-expect_location /painel "new password works"
-req GET /painel; T=$(token); req POST /sair --data-urlencode "_token=$T"
+req POST /reset-password --data-urlencode "_token=$T" -d token="$RTOKEN" --data-urlencode "email=$EMAIL" -d password="$NEW_PASS" -d password_confirmation="$NEW_PASS"
+expect_location /login "password reset → login"
+req GET /login; T=$(token)
+req POST /login --data-urlencode "_token=$T" --data-urlencode "email=$EMAIL" -d password="$PASS"
+expect_location /login "old password refused"
+req GET /login; T=$(token)
+req POST /login --data-urlencode "_token=$T" --data-urlencode "email=$EMAIL" -d password="$NEW_PASS"
+expect_location /dashboard "new password works"
+req GET /dashboard; T=$(token); req POST /logout --data-urlencode "_token=$T"
 req GET "$LINK"; T=$(token)
-req POST /redefinir-palavra-passe --data-urlencode "_token=$T" -d token="$RTOKEN" --data-urlencode "email=$EMAIL" -d password=outra-123456 -d password_confirmation=outra-123456
-expect_location /recuperar-palavra-passe "reset token cannot be reused"
+req POST /reset-password --data-urlencode "_token=$T" -d token="$RTOKEN" --data-urlencode "email=$EMAIL" -d password=other-123456 -d password_confirmation=other-123456
+expect_location /forgot-password "reset token cannot be reused"
 stop_server "$PORT"
 
 section "Throttling (AUTH_THROTTLE_MAX=3)"
 start_server "$APP" "$PORT" AUTH_THROTTLE_MAX=3
 CODES=""
 for _ in 1 2 3 4; do
-    req GET /entrar; T=$(token)
-    req POST /entrar --data-urlencode "_token=$T" -d email=x@exemplo.ao -d password=errada
+    req GET /login; T=$(token)
+    req POST /login --data-urlencode "_token=$T" -d email=x@example.com -d password=wrong
     CODES="$CODES $STATUS"
 done
 [ "${CODES##* }" = 429 ] && ok "4th attempt → 429 ($CODES)" || fail "no 429 after 3 attempts ($CODES)" "$BODY"

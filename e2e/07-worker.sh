@@ -8,8 +8,8 @@
 APP=$1; PORT=${2:-8107}
 cd "$APP"
 export E2E_WORKER=1
-PASS="segredo-123"; N=$RANDOM
-ANA="ana.$N@exemplo.ao"; BRUNO="bruno.$N@exemplo.ao"
+PASS="secret-123"; N=$RANDOM
+ANA="ana.$N@example.com"; BRUNO="bruno.$N@example.com"
 
 mail_link() {
     cat storage/logs/*.log 2>/dev/null | grep -F "$2" -A40 | grep -oP "https?://[^ )\"]*$1\?[^ )\"]*" | tail -1 | sed 's#^https\?://[^/]*##'
@@ -17,7 +17,7 @@ mail_link() {
 as() { JAR=$1; shift; req "$@"; }   # as <jar> METHOD path … : req with that visitor's cookies
 
 section "Setup"
-grep -q 'Worker::' public/index.php && ok "public/index.php has the worker branch" || fail "public/index.php has no Worker:: branch"
+grep -q -- '->run()' public/index.php && ok "public/index.php calls run()" || fail "public/index.php does not call run()"
 luany migrate >/dev/null 2>&1 && ok "luany migrate" || fail "luany migrate"
 rm -rf storage/rate-limits
 start_server "$APP" "$PORT" AUTH_THROTTLE_MAX=1000
@@ -29,27 +29,27 @@ pgrep -af "frankenphp php-server.*--worker public/index.php" >/dev/null && ok "s
 section "Two members"
 for who in Ana Bruno; do
     J=$A; EMAIL=$ANA; [ $who = Bruno ] && J=$B && EMAIL=$BRUNO
-    as $J GET /registo; T=$(token)
-    as $J POST /registo --data-urlencode "_token=$T" -d nome=$who --data-urlencode "email=$EMAIL" -d password="$PASS" -d password_confirmation="$PASS"
-    expect_location /painel "$who registered"
-    LINK=""; for _ in $(seq 1 20); do LINK=$(mail_link /email/verificar "$EMAIL"); [ -n "$LINK" ] && break; sleep 0.1; done
+    as $J GET /register; T=$(token)
+    as $J POST /register --data-urlencode "_token=$T" -d name=$who --data-urlencode "email=$EMAIL" -d password="$PASS" -d password_confirmation="$PASS"
+    expect_location /dashboard "$who registered"
+    LINK=""; for _ in $(seq 1 20); do LINK=$(mail_link /email/verify "$EMAIL"); [ -n "$LINK" ] && break; sleep 0.1; done
     [ -n "$LINK" ] && ok "$who's verification email sent right after the response" || fail "no verification email for $who"
-    as $J GET "$LINK"; expect_location /painel "$who verified"
+    as $J GET "$LINK"; expect_location /dashboard "$who verified"
 done
 
 section "Alternating requests (30 rounds)"
 BAD=0
 for i in $(seq 1 30); do
-    as $A GET /painel; { [ "$STATUS" = 200 ] && grep -qF Ana <<<"$BODY" && ! grep -qF Bruno <<<"$BODY"; } || { BAD=$((BAD+1)); echo "    round $i Ana: $STATUS"; }
-    as $B GET /painel; { [ "$STATUS" = 200 ] && grep -qF Bruno <<<"$BODY" && ! grep -qF Ana <<<"$BODY"; } || { BAD=$((BAD+1)); echo "    round $i Bruno: $STATUS"; }
-    : > "$G"; as $G GET /painel; [ "$STATUS" = 302 ] || { BAD=$((BAD+1)); echo "    round $i guest /painel: $STATUS"; }
+    as $A GET /dashboard; { [ "$STATUS" = 200 ] && grep -qF Ana <<<"$BODY" && ! grep -qF Bruno <<<"$BODY"; } || { BAD=$((BAD+1)); echo "    round $i Ana: $STATUS"; }
+    as $B GET /dashboard; { [ "$STATUS" = 200 ] && grep -qF Bruno <<<"$BODY" && ! grep -qF Ana <<<"$BODY"; } || { BAD=$((BAD+1)); echo "    round $i Bruno: $STATUS"; }
+    : > "$G"; as $G GET /dashboard; [ "$STATUS" = 302 ] || { BAD=$((BAD+1)); echo "    round $i guest /dashboard: $STATUS"; }
     : > "$G"; as $G GET /; { [ "$STATUS" = 200 ] && ! grep -qE "Ana|Bruno" <<<"$BODY"; } || { BAD=$((BAD+1)); echo "    round $i guest /: $STATUS"; }
 done
 [ $BAD = 0 ] && ok "120 requests: each member sees only their own dashboard, guests see neither" || fail "$BAD of 120 requests saw the wrong visitor"
 
 section "Concurrent requests (400, 8 at a time)"
 check() {  # check <jar> <name|guest>: one request, prints a line only when it is wrong
-    local code body; body=$(curl -s -w '\n%{http_code}' -b "$1" "$BASE/painel"); code=${body##*$'\n'}
+    local code body; body=$(curl -s -w '\n%{http_code}' -b "$1" "$BASE/dashboard"); code=${body##*$'\n'}
     case $2 in
         guest) [ "$code" = 302 ] || echo "guest got $code" ;;
         Ana)   [ "$code" = 200 ] && grep -qF Ana <<<"$body" && ! grep -qF Bruno <<<"$body" || echo "Ana got $code" ;;
@@ -64,30 +64,30 @@ WRONG=$(for i in $(seq 1 100); do echo "$A Ana"; echo "$B Bruno"; echo "$G guest
 
 section "Old input and errors stay with their visitor"
 : > "$G"; : > "$H"
-as $G GET /entrar; T=$(token)
-as $G POST /entrar --data-urlencode "_token=$T" --data-urlencode "email=$ANA" -d password=errada
-expect_location /entrar "wrong password → entrar"
-as $H GET /entrar; expect_no_body "$ANA" "another guest does not get the email typed by the first"; expect_no_body 'class="erro"' "nor the error"
-as $G GET /entrar; expect_body "value=\"$ANA\"" "the first guest gets the email back"; expect_body 'class="erro"' "and the error"
-as $A GET /painel; expect_body "Ana" "Ana still logged in"
+as $G GET /login; T=$(token)
+as $G POST /login --data-urlencode "_token=$T" --data-urlencode "email=$ANA" -d password=wrong
+expect_location /login "wrong password → login"
+as $H GET /login; expect_no_body "$ANA" "another guest does not get the email typed by the first"; expect_no_body 'class="error"' "nor the error"
+as $G GET /login; expect_body "value=\"$ANA\"" "the first guest gets the email back"; expect_body 'class="error"' "and the error"
+as $A GET /dashboard; expect_body "Ana" "Ana still logged in"
 
 section "Logout of one member"
-as $B GET /painel; T=$(token)
-as $B POST /sair --data-urlencode "_token=$T"; expect_location / "Bruno logs out"
-as $B GET /painel; expect_location /entrar "Bruno is a guest again"
-as $A GET /painel; expect_status 200 "Ana is still logged in"; expect_body "Ana" "and still sees her name"
-as $B GET /entrar; T=$(token)
-as $B POST /entrar --data-urlencode "_token=$T" --data-urlencode "email=$BRUNO" -d password="$PASS"
-expect_location /painel "Bruno logs back in"
-as $B GET /painel; expect_body "Bruno" "Bruno sees his name"; expect_no_body "Ana" "not Ana's"
+as $B GET /dashboard; T=$(token)
+as $B POST /logout --data-urlencode "_token=$T"; expect_location / "Bruno logs out"
+as $B GET /dashboard; expect_location /login "Bruno is a guest again"
+as $A GET /dashboard; expect_status 200 "Ana is still logged in"; expect_body "Ana" "and still sees her name"
+as $B GET /login; T=$(token)
+as $B POST /login --data-urlencode "_token=$T" --data-urlencode "email=$BRUNO" -d password="$PASS"
+expect_location /dashboard "Bruno logs back in"
+as $B GET /dashboard; expect_body "Bruno" "Bruno sees his name"; expect_no_body "Ana" "not Ana's"
 
 section "Email sent after the response (password reset)"
 : > "$G"
-as $G GET /recuperar-palavra-passe; T=$(token)
-BEFORE=$(cat storage/logs/*.log 2>/dev/null | grep -c "redefinir-palavra-passe?")
-as $G POST /recuperar-palavra-passe --data-urlencode "_token=$T" --data-urlencode "email=$ANA"
-expect_location /recuperar-palavra-passe "reset requested"
-SENT=0; for _ in $(seq 1 20); do [ "$(cat storage/logs/*.log 2>/dev/null | grep -c "redefinir-palavra-passe?")" -gt "$BEFORE" ] && SENT=1 && break; sleep 0.1; done
+as $G GET /forgot-password; T=$(token)
+BEFORE=$(cat storage/logs/*.log 2>/dev/null | grep -c "reset-password?")
+as $G POST /forgot-password --data-urlencode "_token=$T" --data-urlencode "email=$ANA"
+expect_location /forgot-password "reset requested"
+SENT=0; for _ in $(seq 1 20); do [ "$(cat storage/logs/*.log 2>/dev/null | grep -c "reset-password?")" -gt "$BEFORE" ] && SENT=1 && break; sleep 0.1; done
 [ $SENT = 1 ] && ok "reset email written while the worker keeps running" || fail "reset email not sent (after-response jobs held until the worker exits?)"
 
 section "Server log"
