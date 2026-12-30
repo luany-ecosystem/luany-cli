@@ -12,10 +12,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - **Portuguese in the CLI.** Projects written in Portuguese keep working with the CLI 1.x (`composer global require luany/cli:^1.26`).
   - The Portuguese names of the commands (`criar:modelo`, `migrar`…), of the field types (`texto`, `inteiro`…) and the messages in Portuguese (`LUANY_DEV_LANGUAGE`).
   - Portuguese code and views from the generators (`LUANY_SYNTAX=pt`, `luany/pt`).
-  - `luany new --starter`: `luany/starter` 1.x is written in Portuguese.
   - `luany compile`, and the `.lphp` support of `luany dev`: `luany/lphp` has its own command, `vendor/bin/lphp`.
 
 ### Changed
+- `luany new` asks for the kind of project: empty, or `luany/starter`, with accounts, which is in English from 2.0. `--starter` and `--no-starter` answer it. For the starter in Portuguese: `composer create-project luany/starter:^1.6 my-app`.
 - `make:middleware` writes in `app/Middleware/` and `make:request` in `app/Requests/`, without the `Http` folder.
 - `AGENTS.md` explains the structure and the queries of 2.0. Run `luany ai:context` after upgrading.
 - `--json` uses the format `luany.cli/2`: `make:feature` has no `portuguese`, `ai:context` has no `language` nor `syntax`.
