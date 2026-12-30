@@ -6,6 +6,15 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- In a project written in Portuguese with luany/pt, `criar:tarefa`, `criar:politica`, `criar:requisicao`, `criar:middleware`, `criar:seeder` and `criar:teste` write Portuguese code and comments: a job extends `Tarefa` with `executar()`, a policy has `ver`, `criar`, `atualizar` and `apagar`. They wrote English.
+- `ia:contexto` teaches the Portuguese names of luany/pt 1.3 (`autorizar`, `armazenamento`, `despachar`, `agenda`, `correio`, `autenticacao`, `lembrar`) in those projects.
+
+### Changed
+- `ai:context` no longer calls `.lphp` experimental.
+
 ## [1.25.1] — 2026-12-30
 
 ### Fixed

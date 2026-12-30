@@ -1,0 +1,34 @@
+<?php
+
+namespace {{namespace}};
+
+{{imports}}
+
+/**
+ * Quem pode fazer o quê com um {{model}}: autorizar('atualizar', ${{variable}}) pergunta a atualizar().
+ *
+ * Só true permite. Os visitantes são recusados, a menos que o método os aceite (?{{user}} $utilizador).
+ */
+class {{class}}
+{
+    public function ver({{user}} $utilizador, {{model}} ${{variable}}): bool
+    {
+        return false;
+    }
+
+    /** autorizar('criar', {{model}}::class) */
+    public function criar({{user}} $utilizador): bool
+    {
+        return false;
+    }
+
+    public function atualizar({{user}} $utilizador, {{model}} ${{variable}}): bool
+    {
+        return false;
+    }
+
+    public function apagar({{user}} $utilizador, {{model}} ${{variable}}): bool
+    {
+        return false;
+    }
+}

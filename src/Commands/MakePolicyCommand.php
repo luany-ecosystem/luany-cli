@@ -7,6 +7,7 @@ use LuanyCli\Env;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
+use LuanyCli\Support\Portuguese;
 
 class MakePolicyCommand extends BaseCommand implements StructuredCommand
 {
@@ -51,13 +52,21 @@ class MakePolicyCommand extends BaseCommand implements StructuredCommand
 
     private function stub(string $name, string $below, string $model, string $user): string
     {
+        $pt       = Portuguese::writes(Env::basePath(), 'Permissoes');
         $variable = lcfirst($model);
-        if (in_array($variable, ['user', 'this'], true)) {
-            $variable = 'record';
+        if (in_array($variable, [$pt ? 'utilizador' : 'user', 'this'], true)) {
+            $variable = $pt ? 'registo' : 'record';
         }
         $imports = array_unique(["use App\\Models{$below}\\{$model};", "use App\\Models\\{$user};"]);
         sort($imports);
         $imports = implode("\n", $imports);
+
+        if ($pt) {
+            return Portuguese::stub('policy', [
+                'namespace' => "App\\Policies{$below}", 'imports' => $imports, 'class' => $name,
+                'model' => $model, 'variable' => $variable, 'user' => $user,
+            ]);
+        }
 
         return <<<PHP
 <?php

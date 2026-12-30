@@ -5,7 +5,9 @@ namespace LuanyCli\Commands;
 use LuanyCli\BaseCommand;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
+use LuanyCli\Env;
 use LuanyCli\Output\StructuredCommand;
+use LuanyCli\Support\Portuguese;
 
 class MakeMiddlewareCommand extends BaseCommand implements StructuredCommand
 {
@@ -34,7 +36,12 @@ class MakeMiddlewareCommand extends BaseCommand implements StructuredCommand
         $namespace = 'App\\Http\\Middleware' . ($subPath ? '\\' . str_replace('/', '\\', $subPath) : '');
         $relative  = 'app/Http/Middleware/' . ($subPath ? $subPath . '/' : '') . "{$className}.php";
 
-        Output::current()->createFile($relative, $this->stub($className, $namespace), 'middleware', $className);
+        $stub = $this->stub($className, $namespace);
+        if (Portuguese::mode(Env::basePath())['code']) {
+            $stub = strtr($stub, ['$request' => '$requisicao', '$response' => '$resposta', '$next' => '$seguinte', '// Before' => '// Antes', '// After' => '// Depois']);
+        }
+
+        Output::current()->createFile($relative, $stub, 'middleware', $className);
     }
 
     private function stub(string $name, string $namespace): string
