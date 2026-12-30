@@ -42,7 +42,7 @@ class MakeRequestCommandTest extends TestCase
         $this->command->handle(['StoreUserRequest']);
         ob_end_clean();
 
-        $this->assertFileExists($this->baseDir . '/app/Http/Requests/StoreUserRequest.php');
+        $this->assertFileExists($this->baseDir . '/app/Requests/StoreUserRequest.php');
     }
 
     public function test_appends_request_suffix_if_missing(): void
@@ -51,7 +51,7 @@ class MakeRequestCommandTest extends TestCase
         $this->command->handle(['StoreUser']);
         ob_end_clean();
 
-        $this->assertFileExists($this->baseDir . '/app/Http/Requests/StoreUserRequest.php');
+        $this->assertFileExists($this->baseDir . '/app/Requests/StoreUserRequest.php');
     }
 
     public function test_does_not_append_duplicate_suffix(): void
@@ -60,7 +60,7 @@ class MakeRequestCommandTest extends TestCase
         $this->command->handle(['StoreUserRequest']);
         ob_end_clean();
 
-        $this->assertFileDoesNotExist($this->baseDir . '/app/Http/Requests/StoreUserRequestRequest.php');
+        $this->assertFileDoesNotExist($this->baseDir . '/app/Requests/StoreUserRequestRequest.php');
     }
 
     public function test_generated_file_has_correct_namespace(): void
@@ -69,8 +69,8 @@ class MakeRequestCommandTest extends TestCase
         $this->command->handle(['StoreUserRequest']);
         ob_end_clean();
 
-        $content = file_get_contents($this->baseDir . '/app/Http/Requests/StoreUserRequest.php');
-        $this->assertStringContainsString('namespace App\\Http\\Requests', $content);
+        $content = file_get_contents($this->baseDir . '/app/Requests/StoreUserRequest.php');
+        $this->assertStringContainsString('namespace App\\Requests', $content);
     }
 
     public function test_generated_file_imports_validator(): void
@@ -79,7 +79,7 @@ class MakeRequestCommandTest extends TestCase
         $this->command->handle(['StoreUserRequest']);
         ob_end_clean();
 
-        $content = file_get_contents($this->baseDir . '/app/Http/Requests/StoreUserRequest.php');
+        $content = file_get_contents($this->baseDir . '/app/Requests/StoreUserRequest.php');
         $this->assertStringContainsString('Luany\\Framework\\Validation\\Validator', $content);
     }
 
@@ -89,7 +89,7 @@ class MakeRequestCommandTest extends TestCase
         $this->command->handle(['StoreUserRequest']);
         ob_end_clean();
 
-        $content = file_get_contents($this->baseDir . '/app/Http/Requests/StoreUserRequest.php');
+        $content = file_get_contents($this->baseDir . '/app/Requests/StoreUserRequest.php');
         $this->assertStringContainsString('Luany\\Core\\Http\\Request', $content);
     }
 
@@ -99,7 +99,7 @@ class MakeRequestCommandTest extends TestCase
         $this->command->handle(['StoreUserRequest']);
         ob_end_clean();
 
-        $content = file_get_contents($this->baseDir . '/app/Http/Requests/StoreUserRequest.php');
+        $content = file_get_contents($this->baseDir . '/app/Requests/StoreUserRequest.php');
         $this->assertStringContainsString('public function rules()', $content);
     }
 
@@ -109,7 +109,7 @@ class MakeRequestCommandTest extends TestCase
         $this->command->handle(['StoreUserRequest']);
         ob_end_clean();
 
-        $content = file_get_contents($this->baseDir . '/app/Http/Requests/StoreUserRequest.php');
+        $content = file_get_contents($this->baseDir . '/app/Requests/StoreUserRequest.php');
         $this->assertStringContainsString('public function passes()', $content);
         $this->assertStringContainsString('public function fails()', $content);
     }
@@ -120,7 +120,7 @@ class MakeRequestCommandTest extends TestCase
         $this->command->handle(['StoreUserRequest']);
         ob_end_clean();
 
-        $content = file_get_contents($this->baseDir . '/app/Http/Requests/StoreUserRequest.php');
+        $content = file_get_contents($this->baseDir . '/app/Requests/StoreUserRequest.php');
         $this->assertStringContainsString('public function validated()', $content);
     }
 
@@ -130,7 +130,7 @@ class MakeRequestCommandTest extends TestCase
         $this->command->handle(['Auth/LoginRequest']);
         ob_end_clean();
 
-        $this->assertFileExists($this->baseDir . '/app/Http/Requests/Auth/LoginRequest.php');
+        $this->assertFileExists($this->baseDir . '/app/Requests/Auth/LoginRequest.php');
     }
 
     public function test_subdirectory_request_has_correct_namespace(): void
@@ -139,8 +139,8 @@ class MakeRequestCommandTest extends TestCase
         $this->command->handle(['Auth/LoginRequest']);
         ob_end_clean();
 
-        $content = file_get_contents($this->baseDir . '/app/Http/Requests/Auth/LoginRequest.php');
-        $this->assertStringContainsString('namespace App\\Http\\Requests\\Auth', $content);
+        $content = file_get_contents($this->baseDir . '/app/Requests/Auth/LoginRequest.php');
+        $this->assertStringContainsString('namespace App\\Requests\\Auth', $content);
     }
 
     public function test_does_not_overwrite_existing_request(): void
@@ -149,7 +149,7 @@ class MakeRequestCommandTest extends TestCase
         $this->command->handle(['StoreUserRequest']);
         ob_end_clean();
 
-        $path = $this->baseDir . '/app/Http/Requests/StoreUserRequest.php';
+        $path = $this->baseDir . '/app/Requests/StoreUserRequest.php';
         file_put_contents($path, '// custom content');
 
         ob_start();
@@ -191,6 +191,6 @@ class MakeRequestCommandTest extends TestCase
         (new \LuanyCli\Commands\MakeRequestCommand())->handle(['blog-post']);
         ob_end_clean();
 
-        $this->assertFileExists($this->baseDir . '/app/Http/Requests/BlogPostRequest.php');
+        $this->assertFileExists($this->baseDir . '/app/Requests/BlogPostRequest.php');
     }
 }

@@ -16,6 +16,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   - `luany compile`, and the `.lphp` support of `luany dev`: `luany/lphp` has its own command, `vendor/bin/lphp`.
 
 ### Changed
+- `make:middleware` writes in `app/Middleware/` and `make:request` in `app/Requests/`, without the `Http` folder.
+- `AGENTS.md` explains the structure and the queries of 2.0. Run `luany ai:context` after upgrading.
 - `--json` uses the format `luany.cli/2`: `make:feature` has no `portuguese`, `ai:context` has no `language` nor `syntax`.
 
 ## [1.26.0] — 2026-12-30
