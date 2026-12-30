@@ -5,6 +5,7 @@ namespace LuanyCli\Commands;
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
 use LuanyCli\Output\CommandError;
+use LuanyCli\Support\MigrationFinder;
 use LuanyCli\Support\Text;
 
 /** A command that works with the services of the application. */
@@ -43,10 +44,31 @@ abstract class AppCommand extends BaseCommand
             $queue->failed(1);
             $queue->count();
         } catch (\Throwable $e) {
-            throw self::isMissingTable($e) ? new CommandError('LUANY-QUEUE-016', [], 'luany queue:table && luany migrate') : $e;
+            if (self::isMissingTable($e)) {
+                // After a git clone or a deploy the migration is there and has not run.
+                $created = MigrationFinder::find(Env::basePath() . '/database/migrations', 'create_jobs_table') !== null;
+                throw new CommandError('LUANY-QUEUE-016', [], $created ? 'luany migrate' : 'luany queue:table && luany migrate');
+            }
+            throw self::connectionError() ?? $e;
         }
 
         return $queue;
+    }
+
+    /** Why the application cannot open its database, or null if it can. */
+    private static function connectionError(): ?CommandError
+    {
+        try {
+            app(app()->has('connection') ? 'connection' : 'db');
+        } catch (\Throwable $e) {
+            for ($cause = $e; $cause !== null; $cause = $cause->getPrevious()) {
+                if ($cause instanceof \PDOException) {
+                    return new CommandError('LUANY-DB-004', ['message' => $cause->getMessage()]);
+                }
+            }
+        }
+
+        return null;
     }
 
     /** MySQL 42S02, PostgreSQL 42P01; SQLite has no code of its own. */

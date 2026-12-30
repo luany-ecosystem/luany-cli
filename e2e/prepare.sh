@@ -2,7 +2,7 @@
 # Prepares the projects the scenarios run on, from Packagist:
 #   <dir>/blog     luany new + make:feature Post            (01, 02, 06)
 #   <dir>/loja     luany novo, Portuguese, criar:funcionalidade (03, 06)
-#   <dir>/starter  composer create-project luany/starter     (04, 05, 06)
+#   <dir>/starter  luany novo --starter                      (04, 05, 06)
 # Usage: prepare.sh <dir>
 set -euo pipefail
 export LUANY_NO_UPDATE_CHECK=1
@@ -24,6 +24,5 @@ luany migrar
 cd ..
 
 echo "== starter"
-composer create-project -q luany/starter starter
-(cd starter && luany migrar)
+luany novo starter --starter -n --no-git
 echo "ready: $DIR"
