@@ -228,4 +228,69 @@ class PortugueseCommandsTest extends TestCase
             $this->assertSame($many, Portuguese::plural($one), $one);
         }
     }
+
+    /** @return array{0: array<string, string>, 1: string} the files and the output */
+    private function generate(): array
+    {
+        $files = [];
+        $all   = '';
+        foreach ([
+            'criar:tarefa EnviarFatura' => 'app/Jobs/EnviarFatura.php', 'criar:politica Livro' => 'app/Policies/LivroPolicy.php',
+            'criar:requisicao Livro' => 'app/Http/Requests/LivroRequest.php', 'criar:middleware Idade' => 'app/Http/Middleware/IdadeMiddleware.php',
+            'criar:seeder Livro' => 'database/seeders/LivroSeeder.php', 'criar:teste Livro' => 'tests/LivroTest.php',
+        ] as $command => $file) {
+            [$code, $out] = $this->luany($command);
+            $this->assertSame(0, $code, $out);
+            $files[$command] = (string) file_get_contents("{$this->project}/{$file}");
+            $all .= $out;
+            exec(PHP_BINARY . ' -l ' . escapeshellarg("{$this->project}/{$file}") . ' 2>&1', $lint, $status);
+            $this->assertSame(0, $status, implode("\n", $lint));
+        }
+
+        return [$files, $all];
+    }
+
+    public function test_the_other_generators_write_portuguese(): void
+    {
+        $this->portugueseProject();
+        mkdir($this->project . '/vendor/luany/pt/src');
+        touch($this->project . '/vendor/luany/pt/src/Tarefa.php');
+        touch($this->project . '/vendor/luany/pt/src/Permissoes.php');
+        mkdir($this->project . '/app/Models', 0777, true);
+        touch($this->project . '/app/Models/Utilizador.php');
+        [$files] = $this->generate();
+        foreach ([
+            'criar:tarefa EnviarFatura' => ['use Luany\Pt\Tarefa;', 'extends Tarefa', 'public function executar()', 'despachar(new EnviarFatura())'],
+            'criar:politica Livro'      => ['public function atualizar(Utilizador $utilizador, Livro $livro): bool', 'criar(Utilizador $utilizador)', "autorizar('criar', Livro::class)"],
+            'criar:requisicao Livro'    => ['private Request $requisicao', '$this->requisicao->body()', "'obrigatorio|texto|min:2|max:255'", 'Os dados a validar'],
+            'criar:middleware Idade'    => ['$resposta = $seguinte($requisicao);', '// Antes'],
+            'criar:seeder Livro'        => ['Utilizador::criar(['],
+            'criar:teste Livro'         => ['test_exemplo'],
+        ] as $command => $texts) {
+            foreach ($texts as $text) {
+                $this->assertStringContainsString($text, $files[$command]);
+            }
+        }
+        // No comment is left in English, and no placeholder.
+        $this->assertDoesNotMatchRegularExpression('/\b(the|with|what|whether|get|before|after|set up)\b|\{\{/i', (string) preg_replace('/^(use|namespace) .*$|->\w+\(|function \w+/m', '', implode("\n", $files)));
+
+        $this->luany('criar:politica Utilizador');
+        $this->assertStringContainsString('ver(Utilizador $utilizador, Utilizador $registo)', (string) file_get_contents($this->project . '/app/Policies/UtilizadorPolicy.php'));
+    }
+
+    public function test_an_older_luany_pt_gets_what_it_can_run(): void
+    {
+        $this->portugueseProject();
+        [$files] = $this->generate();
+        $this->assertStringContainsString('extends Job', $files['criar:tarefa EnviarFatura']);
+        $this->assertStringContainsString('public function update(', $files['criar:politica Livro']);
+    }
+
+    public function test_an_english_project_keeps_english_even_with_the_portuguese_commands(): void
+    {
+        [$files] = $this->generate();
+        $this->assertStringContainsString('extends Job', $files['criar:tarefa EnviarFatura']);
+        $this->assertStringContainsString('Whether validation passed.', $files['criar:requisicao Livro']);
+        $this->assertStringContainsString('// Before', $files['criar:middleware Idade']);
+    }
 }

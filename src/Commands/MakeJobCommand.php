@@ -5,7 +5,9 @@ namespace LuanyCli\Commands;
 use LuanyCli\BaseCommand;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
+use LuanyCli\Env;
 use LuanyCli\Output\StructuredCommand;
+use LuanyCli\Support\Portuguese;
 
 class MakeJobCommand extends BaseCommand implements StructuredCommand
 {
@@ -27,6 +29,11 @@ class MakeJobCommand extends BaseCommand implements StructuredCommand
 
         $namespace = 'App\\Jobs' . ($subPath ? '\\' . str_replace('/', '\\', $subPath) : '');
         $relative  = 'app/Jobs/' . ($subPath ? $subPath . '/' : '') . "{$className}.php";
+        if (Portuguese::writes(Env::basePath(), 'Tarefa')) {
+            Output::current()->createFile($relative, Portuguese::stub('job', ['namespace' => $namespace, 'class' => $className]), 'job', $className);
+            return;
+        }
+
         Output::current()->createFile($relative, <<<PHP
 <?php
 

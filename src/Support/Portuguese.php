@@ -168,6 +168,26 @@ final class Portuguese
         return ['views' => $views, 'code' => $views && self::hasPackage($base)];
     }
 
+    /**
+     * Whether to write Portuguese PHP with luany/pt's class $class, which
+     * its first versions may not have (Tarefa and Permissoes: luany/pt 1.3).
+     */
+    public static function writes(string $base, string $class): bool
+    {
+        return self::mode($base)['code'] && is_file("{$base}/vendor/luany/pt/src/{$class}.php");
+    }
+
+    /** @param array<string, string> $values */
+    public static function stub(string $name, array $values): string
+    {
+        $code = (string) file_get_contents(dirname(__DIR__, 2) . "/stubs/pt/{$name}.stub");
+        foreach ($values as $key => $value) {
+            $code = str_replace('{{' . $key . '}}', $value, $code);
+        }
+
+        return $code;
+    }
+
     public static function hasPackage(string $base): bool
     {
         if (is_dir($base . '/vendor/luany/pt')) {
