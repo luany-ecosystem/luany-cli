@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.25.1] — 2026-12-30
 
 ### Fixed
 - The queue commands say that the database cannot be reached, instead of a PHP error.
