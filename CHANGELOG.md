@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [1.26.1] — Unreleased
+## [1.26.1] — 2026-12-30
 
 ### Fixed
 - `luany new` creates a project of Luany 1.x, with or without `--starter`. It did not name a version, so it would create a project of 2.0 as soon as 2.0 is released, and this CLI writes code for 1.x.
