@@ -102,6 +102,21 @@ class QueueCommandsTest extends TestCase
             $this->assertStringContainsString('luany queue:table', $out);
             $this->assertStringNotContainsString('PDOException', $out);
         }
+        file_put_contents($this->base . '/database/migrations/2026_01_01_000000_create_jobs_table.php', '<?php');
+        $out = $this->luany('queue:failed');
+        $this->assertStringContainsString('luany migrate', $out);
+        $this->assertStringNotContainsString('queue:table', $out, 'the migration is there: it only has to run');
+
+        // A database that cannot be opened.
+        $app = (string) file_get_contents($this->base . '/bootstrap/app.php');
+        file_put_contents($this->base . '/bootstrap/app.php', str_replace("'/db.sqlite'", "'/nowhere/db.sqlite'", $app));
+        foreach (['queue:failed', 'queue:work --once'] as $command) {
+            $out = $this->luany($command);
+            $this->assertStringContainsString('Database connection failed: SQLSTATE[HY000]', $out);
+            $this->assertStringNotContainsString('Stack trace', $out);
+        }
+        $this->assertSame('LUANY-DB-004', json_decode($this->luany('queue:failed --json'), true)['error']['code'] ?? null);
+        file_put_contents($this->base . '/bootstrap/app.php', $app);
         \Luany\Framework\Queue\DatabaseQueue::createTables(new \PDO('sqlite:' . $this->base . '/db.sqlite'));
 
         $this->assertStringContainsString('good job', $this->luany('schedule:list'));

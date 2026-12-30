@@ -6,6 +6,12 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- The queue commands say that the database cannot be reached, instead of a PHP error.
+- Without the tables of the queue, they suggest only `luany migrate` when the migration already exists, as after a `git clone`.
+
 ## [1.25.0] — 2026-12-29
 
 ### Added

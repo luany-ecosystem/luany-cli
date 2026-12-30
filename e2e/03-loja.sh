@@ -8,13 +8,13 @@ start_server "$APP" "$PORT"
 
 section "Páginas"
 req GET /produtos;          expect_status 200 "lista (vazia)"
-req GET /produtos/create;   expect_status 200 "formulário"; T=$(token)
+req GET /produtos/criar;   expect_status 200 "formulário"; T=$(token)
 [ -n "$T" ] && ok "token CSRF" || fail "sem token CSRF" "$BODY"
 
 section "Validação em português"
 req POST /produtos --data-urlencode "_token=$T" --data-urlencode "nome=" --data-urlencode "preco=abc"
-expect_status 302 "dados inválidos voltam ao formulário"; expect_location "/produtos/create" "redireciona"
-req GET /produtos/create
+expect_status 302 "dados inválidos voltam ao formulário"; expect_location "/produtos/criar" "redireciona"
+req GET /produtos/criar
 expect_body 'class="form-error">O campo nome é obrigatório' "erro do nome mostrado, em português"
 expect_body 'class="form-error">' "erros mostrados no formulário"
 expect_body 'lang="pt-AO"' "html lang=pt-AO (APP_LOCALE=pt_AO)"
@@ -28,7 +28,7 @@ expect_status 302 "criar"
 req GET /produtos; expect_body "Café de Angola" "listado"; expect_body "Produto criado com sucesso." "mensagem flash"
 ID=$(printf '%s' "$BODY" | grep -oP '/produtos/\K[0-9]+' | head -1); [ -n "$ID" ] && ok "id $ID" || fail "sem link para o produto" "$BODY"
 req GET /produtos/$ID; expect_status 200 "ver"; expect_body "1250.50" "preço com 2 casas (decimal:2)"
-req GET /produtos/$ID/edit; T=$(token)
+req GET /produtos/$ID/editar; T=$(token)
 req POST /produtos/$ID --data-urlencode "_token=$T" -d _method=PUT --data-urlencode "nome=Café" --data-urlencode "preco=900"
 expect_status 302 "atualizar (sem ativo = falso)"
 req GET /produtos/$ID; expect_body "Café" "nome atualizado"
@@ -40,7 +40,7 @@ req GET /produtos/$ID; expect_body "Café" "nome atualizado"
     echo json_encode($p->query("SELECT ativo, created_at, updated_at FROM produtos")->fetch(PDO::FETCH_ASSOC));') > /tmp/e2e-row.json
 grep -q '"ativo":0\|"ativo":"0"\|"ativo":false' /tmp/e2e-row.json && ok "checkbox desmarcado guardado como 0" || fail "ativo não ficou 0" "$(cat /tmp/e2e-row.json)"
 grep -q '"created_at":"20' /tmp/e2e-row.json && ok "datas automáticas" || fail "sem created_at" "$(cat /tmp/e2e-row.json)"
-req GET /produtos/$ID/edit; T=$(token)
+req GET /produtos/$ID/editar; T=$(token)
 req POST /produtos/$ID --data-urlencode "_token=$T" -d _method=DELETE; expect_status 302 "apagar"
 req GET /produtos/$ID; expect_status 404 "apagado → 404"
 req GET /nao-existe; expect_status 404 "404"
