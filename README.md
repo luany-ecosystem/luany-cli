@@ -104,6 +104,7 @@ luany <command> [arguments]
 
 ```bash
 luany new my-app
+luany new my-app --starter                     # with accounts: luany/starter
 luany new my-app --database=pgsql --git        # skip the questions
 luany new my-app -n                            # non-interactive: SQLite, migrated
 ```
@@ -111,6 +112,10 @@ luany new my-app -n                            # non-interactive: SQLite, migrat
 Creates the project, then asks a few questions **before** composer runs:
 
 ```
+  Project
+   ›  1  empty      one page, ready for your code
+      2  starter    with registration, log in, password reset and email confirmation
+  Choose 1-2 or a name [empty]:
   Database
    ›  1  sqlite     file-based, nothing to install (recommended to start)
       2  mysql      MySQL / MariaDB server
@@ -122,7 +127,7 @@ Creates the project, then asks a few questions **before** composer runs:
 - **SQLite**: the database file is created and the migrations run — `luany dev` works right away.
 - **MySQL / PostgreSQL**: host, port, database, user and password are written to `.env`; run `luany migrate` once the database exists.
 
-Options: `--database=sqlite|mysql|pgsql`, `--git` / `--no-git`, `--no-migrate`, `-n` / `--no-interaction`.
+Options: `--starter` / `--no-starter`, `--database=sqlite|mysql|pgsql`, `--git` / `--no-git`, `--no-migrate`, `-n` / `--no-interaction`.
 
 ## luany doctor
 

@@ -32,11 +32,13 @@ class NewCommandFlowTest extends TestCase
         return new class ($input, $interactive) extends NewCommand {
             public ?int $exit = null;
             public bool $migrated = false;
+            public ?string $package = null;
 
             public function __construct(private string $input, private bool $tty) {}
 
-            protected function createProject(string $name): bool
+            protected function createProject(string $name, string $package = 'luany/luany'): bool
             {
+                $this->package = $package;
                 mkdir($name . '/database', 0777, true);
                 file_put_contents($name . '/.env.example', "APP_NAME=Luany\nDB_CONNECTION=sqlite\nDB_NAME=database/database.sqlite\n# DB_HOST=127.0.0.1\n");
                 return true;
@@ -82,8 +84,8 @@ class NewCommandFlowTest extends TestCase
 
     public function test_interactive_mysql_asks_credentials_and_skips_migrations(): void
     {
-        // database=2 (mysql), host default, port default, name, user, password
-        $cmd = $this->command("2\n\n\nshop_db\nadmin\nsecret\n", true);
+        // project default, database=2 (mysql), host default, port default, name, user, password
+        $cmd = $this->command("\n2\n\n\nshop_db\nadmin\nsecret\n", true);
         $out = $this->exec($cmd, ['my-shop']);
 
         $env = file_get_contents($this->dir . '/my-shop/.env');
@@ -95,6 +97,16 @@ class NewCommandFlowTest extends TestCase
         $this->assertStringContainsString('DB_PASS=secret', $env);
         $this->assertFalse($cmd->migrated);
         $this->assertStringContainsString('luany migrate', $out);
+    }
+
+    public function test_the_project_is_the_skeleton_unless_the_starter_is_asked_for(): void
+    {
+        foreach ([['', [], 'luany/luany'], ['', ['--starter'], 'luany/starter'], ["2\n1\n", [], 'luany/starter'], ["\n1\n", [], 'luany/luany'], ["1\n", ['--no-starter'], 'luany/luany']] as $i => [$input, $options, $package]) {
+            $cmd = $this->command($input, $input !== '');
+            $this->exec($cmd, ["app{$i}", ...$options]);
+
+            $this->assertSame($package, $cmd->package, json_encode([$input, $options]));
+        }
     }
 
     public function test_database_option_and_no_migrate(): void
