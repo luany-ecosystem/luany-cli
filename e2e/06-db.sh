@@ -65,5 +65,5 @@ section "Starter on $DRIVER"
 S="$WORK/starter-$DRIVER"; rm -rf "$S"; cp -r "$STARTER" "$S"
 fresh_db e2e_starter; use_db "$S" e2e_starter
 R=$(bash 04-starter.sh "$S" 8164 2>&1); printf '%s\n' "$R" | grep -E "✗" -A2; printf '%s' "$R" | grep -q " 0 failed" && ok "scenario 04 (accounts) on $DRIVER: $(printf '%s' "$R" | grep -oE '[0-9]+ passed')" || fail "scenario 04 on $DRIVER" "$(printf '%s' "$R" | grep -E 'passed')"
-T=$(tables e2e_starter); echo "$T" | grep -q utilizadores && ok "tables: $T" || fail "utilizadores missing" "$T"
+T=$(tables e2e_starter); echo "$T" | grep -q users && ok "tables: $T" || fail "users missing" "$T"
 summary

@@ -8,7 +8,7 @@ Real installs (Packagist), a real HTTP server (`luany serve`) and `curl`. Each s
 |---|---|
 | `01-blog.sh <project>` | `luany new` + `make:feature Post`: pages, 404, CSRF, validation, CRUD, escaping, `_method`, session cookie |
 | `02-ops.sh <project>` | `doctor`, `--dry-run`, route cache, encrypted `.env` in production, error pages, log |
-| `04-starter.sh <project>` | `luany/starter` 1.x: sign-up, email verification, sign-in and out, password recovery, throttling |
+| `04-starter.sh <project>` | `luany new --starter`: sign-up, email verification, sign-in and out, password recovery, throttling |
 | `06-db.sh <mysql\|pgsql> <blog> <starter> <dir>` | 01 and 04 again on MySQL / PostgreSQL, plus migrations |
 | `07-worker.sh <starter>` | Worker mode (FrankenPHP): two members and guests, in turns and at the same time; nobody sees the session, name, old input or flash message of another; emails sent after the response leave at once |
 
@@ -26,7 +26,7 @@ They need `luany` on the PATH, `curl`, `fuser` (psmisc), `git` and PHP with `pdo
 
 With `E2E_WORKER=1`, every server starts with `luany serve --worker`: the application stays in memory and serves every request, so state that leaks between visitors makes the scenarios fail. 07 always runs in worker mode and is skipped without the `frankenphp` binary (`curl https://frankenphp.dev/install.sh | sh`, or `FRANKENPHP_BINARY`).
 
-On GitHub, the **E2E** workflow (`.github/workflows/e2e.yml`) runs everything every night (in a second job, again in worker mode), on every push to `main` and on the PRs that touch the CLI. It uses the CLI of the checkout and the published versions of every other package, so it also catches a release of another package that breaks a project.
+On GitHub, the **E2E** workflow (`.github/workflows/e2e.yml`) runs everything every night (in a second job, again in worker mode), on every push to `main` and `2.x` and on the PRs that touch the CLI. It uses the CLI of the checkout and the published versions of every other package, so it also catches a release of another package that breaks a project.
 
 ## Databases (only for 06)
 
