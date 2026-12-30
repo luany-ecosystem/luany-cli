@@ -5,7 +5,6 @@ namespace LuanyCli\Commands;
 use LuanyCli\BaseCommand;
 use LuanyCli\Env;
 use LuanyCli\Support\Pluralizer;
-use LuanyCli\Support\Portuguese;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
@@ -34,12 +33,6 @@ class MakeModelCommand extends BaseCommand implements StructuredCommand
 
         $name  = NameValidator::modelName($name);
 
-        // LUANY_SYNTAX=pt + luany/pt → Modelo, $tabela, Portuguese plural.
-        if (Portuguese::mode(Env::basePath())['code']) {
-            $table = Portuguese::plural(strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $name)));
-            Output::current()->createFile("app/Models/{$name}.php", $this->portugueseStub($name, $table), 'model', $name);
-            return;
-        }
 
         $table = $this->toTableName($name);
         Output::current()->createFile("app/Models/{$name}.php", $this->stub($name, $table), 'model', $name);
@@ -71,35 +64,6 @@ class {$name} extends Model
     // public function posts(): array { return \$this->hasMany(Post::class); }
     // public function profile(): ?object { return \$this->hasOne(Profile::class); }
     // public function role(): ?object { return \$this->belongsTo(Role::class); }
-}
-PHP;
-    }
-
-    private function portugueseStub(string $name, string $table): string
-    {
-        return <<<PHP
-<?php
-
-namespace App\Models;
-
-use Luany\Pt\Modelo;
-
-class {$name} extends Modelo
-{
-    protected string \$tabela = '{$table}';
-
-    protected array \$preenchiveis = [
-        // 'coluna',
-    ];
-
-    protected array \$ocultos = [
-        // 'senha',
-    ];
-
-    // ── Relações ──────────────────────────────────────────────────────────────
-    // public function artigos(): HasMany { return \$this->temMuitos(Artigo::class); }
-    // public function perfil(): HasOne { return \$this->temUm(Perfil::class); }
-    // public function papel(): BelongsTo { return \$this->pertenceA(Papel::class); }
 }
 PHP;
     }

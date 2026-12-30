@@ -184,12 +184,6 @@ class DatabaseJsonTest extends TestCase
         }
     }
 
-    public function test_compile_json_without_luany_lphp(): void
-    {
-        $r = $this->json('compile', 1);
-        $this->assertSame('LUANY-COMPILE-001', $r['error']['code']);
-    }
-
     public function test_rollback_order_follows_the_order_migrations_ran(): void
     {
         $state = [

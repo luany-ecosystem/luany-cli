@@ -18,8 +18,6 @@ class AiContextCommandTest extends TestCase
         $this->install(['luany/framework' => 'v1.14.0', 'luany/database' => '1.9.0', 'luany/cli' => '1.15.0']);
         file_put_contents($this->base . '/.env', "APP_KEY=base64:SEGREDO-NAO-MOSTRAR\nDB_CONNECTION=sqlite\nDB_PASS=outro-segredo\n");
         Output::reset();
-        putenv('LUANY_SYNTAX');
-        putenv('LUANY_DEV_LANGUAGE');
     }
 
     protected function tearDown(): void
@@ -43,7 +41,7 @@ class AiContextCommandTest extends TestCase
         return (string) file_get_contents($this->base . '/AGENTS.md');
     }
 
-    public function test_writes_agents_md_and_claude_md_for_an_english_project(): void
+    public function test_writes_agents_md_and_claude_md(): void
     {
         $result = AiContextCommand::write($this->base);
 
@@ -59,7 +57,6 @@ class AiContextCommandTest extends TestCase
         $this->assertStringContainsString('not Laravel', $md);
         $this->assertStringContainsString('protected string $table', $md);
         $this->assertStringContainsString('@csrf', $md);
-        $this->assertStringNotContainsString('.lphp', $md);
     }
 
     public function test_the_services_of_the_framework_when_the_project_has_them(): void
@@ -67,32 +64,10 @@ class AiContextCommandTest extends TestCase
         AiContextCommand::write($this->base);
         $this->assertStringNotContainsString('dispatch(', $this->agents());
         mkdir($this->base . '/vendor/luany/framework/src/Queue', 0755, true);
-        foreach (['en' => 'Who may do what', 'pt' => 'Quem pode fazer'] as $language => $text) {
-            putenv("LUANY_DEV_LANGUAGE={$language}");
-            AiContextCommand::write($this->base);
-            foreach ([$text, 'putUpload(', 'dispatch(', 'bootstrap/schedule.php', '`App\Policies\PostPolicy::update($user, $post)`', 'cache()->remember('] as $part) {
-                $this->assertStringContainsString($part, $this->agents());
-            }
-        }
-    }
-
-    public function test_the_services_in_portuguese_with_luany_pt(): void
-    {
-        $this->install(['luany/framework' => '1.23.0', 'luany/pt' => '1.4.0']);
-        mkdir($this->base . '/vendor/luany/framework/src/Queue', 0755, true);
-        mkdir($this->base . '/vendor/luany/pt/src', 0755, true);
-        touch($this->base . '/vendor/luany/pt/src/Tarefa.php');
-        foreach (['en' => 'Who may do what', 'pt' => 'Quem pode fazer'] as $language => $text) {
-            file_put_contents($this->base . '/.env', "LUANY_SYNTAX=pt\nLUANY_DEV_LANGUAGE={$language}\n");
-            AiContextCommand::write($this->base);
-            foreach ([$text, "guardarEnviado('avatares'", 'despachar(', 'agenda()->tarefa(', '`App\Policies\ProdutoPolicy::atualizar($utilizador, $produto)`', 'lembrar('] as $part) {
-                $this->assertStringContainsString($part, $this->agents());
-            }
-            $this->assertStringNotContainsString('dispatch(', $this->agents());
-        }
-        file_put_contents($this->base . '/.env', "LUANY_SYNTAX=en\nLUANY_DEV_LANGUAGE=pt\n");
         AiContextCommand::write($this->base);
-        $this->assertStringContainsString('dispatch(', $this->agents(), 'the project writes English PHP');
+        foreach (['Who may do what', 'putUpload(', 'dispatch(', 'bootstrap/schedule.php', '`App\Policies\PostPolicy::update($user, $post)`', 'cache()->remember('] as $part) {
+            $this->assertStringContainsString($part, $this->agents());
+        }
     }
 
     public function test_never_contains_env_values(): void
@@ -101,36 +76,6 @@ class AiContextCommandTest extends TestCase
 
         $this->assertStringNotContainsString('SEGREDO', $this->agents());
         $this->assertStringNotContainsString('outro-segredo', $this->agents());
-    }
-
-    public function test_portuguese_project_with_luany_pt_and_lphp(): void
-    {
-        $this->install(['luany/framework' => '1.14.0', 'luany/pt' => '1.0.2', 'luany/lphp' => '0.1.0']);
-        file_put_contents($this->base . '/.env', "LUANY_SYNTAX=pt\nLUANY_DEV_LANGUAGE=pt\n");
-
-        $result = AiContextCommand::write($this->base);
-        $md     = $this->agents();
-
-        $this->assertSame('pt', $result['language']);
-        $this->assertStringContainsString('notas para assistentes de código', $md);
-        $this->assertStringContainsString('Luany\\Pt\\Modelo', $md);
-        $this->assertStringContainsString('$tabela', $md);
-        $this->assertStringContainsString('@paracada', $md);
-        $this->assertStringContainsString('nunca o `.php` ao lado', $md);
-        $this->assertStringContainsString('luany compilar --check', $md);
-        $this->assertStringContainsString('luany ia:contexto', $md);
-    }
-
-    public function test_pt_views_without_luany_pt_keep_the_english_php_api(): void
-    {
-        file_put_contents($this->base . '/.env', "LUANY_SYNTAX=pt\n");
-
-        AiContextCommand::write($this->base);
-        $md = $this->agents();
-
-        $this->assertStringContainsString('views only', $md);
-        $this->assertStringContainsString('Luany\\Database\\Model', $md);
-        $this->assertStringContainsString('@paracada', $md);
     }
 
     public function test_text_outside_the_markers_is_kept_and_a_rerun_changes_nothing(): void

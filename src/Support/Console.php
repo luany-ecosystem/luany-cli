@@ -57,10 +57,10 @@ final class Console
             }
 
             $answer = strtolower($answer);
-            if (in_array($answer, ['y', 'yes', 's', 'sim'], true)) {
+            if (in_array($answer, ['y', 'yes'], true)) {
                 return true;
             }
-            if (in_array($answer, ['n', 'no', 'nao', 'não'], true)) {
+            if (in_array($answer, ['n', 'no'], true)) {
                 return false;
             }
 
@@ -71,10 +71,9 @@ final class Console
     /**
      * Numbered menu. Accepts the number or the key; Enter picks $default.
      *
-     * @param array<string, string>            $options key => description
-     * @param (\Closure(string): string)|null $alias   the key for another name of an option
+     * @param array<string, string> $options key => description
      */
-    public function choice(string $question, array $options, string $default, ?\Closure $alias = null): string
+    public function choice(string $question, array $options, string $default): string
     {
         $keys = array_keys($options);
 
@@ -96,10 +95,8 @@ final class Console
             if (ctype_digit($answer) && isset($keys[(int) $answer - 1])) {
                 return $keys[(int) $answer - 1];
             }
-            foreach ([strtolower($answer), $alias === null ? '' : $alias(strtolower($answer))] as $name) {
-                if (isset($options[$name])) {
-                    return $name;
-                }
+            if (isset($options[strtolower($answer)])) {
+                return strtolower($answer);
             }
 
             $this->error(Text::t('Unknown option [{answer}].', ['answer' => $answer]));

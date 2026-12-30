@@ -12,8 +12,7 @@ use LuanyCli\Support\AgentsContext;
 /**
  * ai:context — write AGENTS.md (and CLAUDE.md, which imports it) with what
  * coding assistants must know about this Luany project. Only the part
- * between the luany markers is rewritten; run it again after installing
- * luany/pt or luany/lphp, or changing LUANY_SYNTAX.
+ * between the luany markers is rewritten; run it again after upgrading Luany.
  */
 class AiContextCommand extends BaseCommand implements StructuredCommand
 {
@@ -57,7 +56,7 @@ class AiContextCommand extends BaseCommand implements StructuredCommand
     /**
      * Write (or, with --dry-run, plan) AGENTS.md and CLAUDE.md in $base.
      *
-     * @return array{agents: 'created'|'updated'|'unchanged', claude: 'created'|'kept', language: string, syntax: string, packages: array<string, string>}
+     * @return array{agents: 'created'|'updated'|'unchanged', claude: 'created'|'kept', packages: array<string, string>}
      */
     public static function write(string $base): array
     {
@@ -90,8 +89,6 @@ class AiContextCommand extends BaseCommand implements StructuredCommand
         return [
             'agents'   => $state,
             'claude'   => $claude,
-            'language' => $facts['language'],
-            'syntax'   => $facts['syntax'],
             'packages' => $facts['packages'],
         ];
     }

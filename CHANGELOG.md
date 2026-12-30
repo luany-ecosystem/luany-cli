@@ -6,6 +6,18 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.0.0] — Unreleased
+
+### Removed
+- **Portuguese in the CLI.** Projects written in Portuguese keep working with the CLI 1.x (`composer global require luany/cli:^1.26`).
+  - The Portuguese names of the commands (`criar:modelo`, `migrar`…), of the field types (`texto`, `inteiro`…) and the messages in Portuguese (`LUANY_DEV_LANGUAGE`).
+  - Portuguese code and views from the generators (`LUANY_SYNTAX=pt`, `luany/pt`).
+  - `luany new --starter`: `luany/starter` 1.x is written in Portuguese.
+  - `luany compile`, and the `.lphp` support of `luany dev`: `luany/lphp` has its own command, `vendor/bin/lphp`.
+
+### Changed
+- `--json` uses the format `luany.cli/2`: `make:feature` has no `portuguese`, `ai:context` has no `language` nor `syntax`.
+
 ## [1.26.0] — 2026-12-30
 
 ### Added

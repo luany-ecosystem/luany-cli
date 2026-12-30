@@ -41,8 +41,6 @@ use LuanyCli\Output\CommandError;
 use LuanyCli\Output\Output;
 use LuanyCli\Output\StructuredCommand;
 use LuanyCli\Support\ProjectFinder;
-use LuanyCli\Support\Portuguese;
-use LuanyCli\Support\ProjectSettings;
 use LuanyCli\Support\Text;
 
 class Application
@@ -67,16 +65,15 @@ class Application
             exit(0);
         }
 
-        $language = self::language($commandName);
         if (!$commandName || $commandName === '--help' || $commandName === '-h') {
-            Output::begin(new Output(language: $language));
+            Output::begin(new Output());
             WelcomeMessage::print();
             $registry->get('list')->handle([]);
             exit(0);
         }
 
         // luany help make:model = luany make:model --help
-        if (in_array($commandName, ['help', 'ajuda'], true)) {
+        if ($commandName === 'help') {
             $commandName = $args[0] ?? 'list';
             $args        = isset($args[0]) ? ['--help'] : [];
         }
@@ -86,7 +83,6 @@ class Application
             command:  $command?->name() ?? $commandName,
             json:     $json,
             dryRun:   $dryRun,
-            language: $language,
         ));
 
         if (!$command) {
@@ -109,7 +105,7 @@ class Application
         if (in_array('--help', $args, true) || in_array('-h', $args, true)) {
             echo method_exists($command, 'help')
                 ? $command->help()
-                : "\n  " . $output->text->commands("luany {$command->name()}") . "\n\n  " . $output->text->describe($command) . "\n\n";
+                : "\n  luany {$command->name()}\n\n  " . $output->text->describe($command) . "\n\n";
             exit(0);
         }
 
@@ -148,7 +144,7 @@ class Application
         if ($error !== null) {
             fwrite(STDERR, "\n  \033[31m✗\033[0m  " . $output->text->text($error->messageCode, $error->params) . "\n");
             if ($error->hint !== null) {
-                fwrite(STDERR, "     \033[2m" . $output->text->commands($error->hint) . "\033[0m\n");
+                fwrite(STDERR, "     \033[2m" . $error->hint . "\033[0m\n");
             }
             fwrite(STDERR, "\n");
             if ($afterError !== null) {
@@ -158,21 +154,6 @@ class Application
         }
 
         exit(0);
-    }
-
-    /**
-     * The project's LUANY_DEV_LANGUAGE. Outside a project nothing says it:
-     * Portuguese when the command (luany novo) or the system is.
-     */
-    private static function language(?string $command): string
-    {
-        $base = BASE_DIR; // @phpstan-ignore constant.notFound
-        if (ProjectFinder::isLuanyProject($base) || (string) getenv('LUANY_DEV_LANGUAGE') !== '') {
-            return ProjectSettings::devLanguage($base);
-        }
-        $locale = (string) (getenv('LC_ALL') ?: getenv('LC_MESSAGES') ?: getenv('LANG'));
-
-        return $command === 'ajuda' || isset(Portuguese::COMMANDS[$command ?? '']) || str_starts_with(strtolower($locale), 'pt') ? 'pt' : 'en';
     }
 
     public static function version(): string
@@ -251,12 +232,6 @@ class Application
         $registry->register(new DoctorCommand());
         $registry->register(new SelfUpdateCommand());
         $registry->register(new MakeFeatureCommand());
-        $registry->register(new \LuanyCli\Commands\CompileCommand());
         $registry->register(new \LuanyCli\Commands\AiContextCommand());
-
-        // "Luany em Português": luany criar:controlador, luany migrar, … (always on).
-        foreach (Portuguese::COMMANDS as $alias => $name) {
-            $registry->alias($alias, $name);
-        }
     }
 }

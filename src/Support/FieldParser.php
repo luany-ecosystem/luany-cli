@@ -117,11 +117,8 @@ class FieldParser
     {
         $base = preg_replace('/_id$/', '', $field) ?? $field;
 
-        return self::$portuguese ? Portuguese::plural($base) : self::pluralize($base);
+        return self::pluralize($base);
     }
-
-    /** Portuguese table names (categoria_id → categorias, autor_id → autores). */
-    public static bool $portuguese = false;
 
     /**
      * Foreign fields whose referenced table has no migration yet.

@@ -14,9 +14,7 @@ const path = require('path');
 const WATCH_GLOBS = [
     'views/**/*.lte',
     'app/**/*.php',
-    'app/**/*.lphp',
     'routes/**/*.php',
-    'routes/**/*.lphp',
     'config/**/*.php',
     'public/assets/**/*',
 ];
@@ -122,11 +120,6 @@ function createIgnored(projectRoot, pathImpl = path) {
  */
 function classify(event, filePath) {
     const ext = path.extname(toPosix(filePath)).toLowerCase();
-
-    // A .lphp is compiled; the .php it produces then triggers the reload.
-    if (event !== 'unlink' && ext === '.lphp') {
-        return { action: 'compile', file: filePath };
-    }
 
     if (event !== 'unlink' && ext === '.css') {
         return { action: 'inject-css', file: path.posix.basename(toPosix(filePath)) };

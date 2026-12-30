@@ -1,45 +1,43 @@
-# Testes ponta a ponta do Luany
+# Luany end-to-end tests
 
-Cobrem o ecossistema inteiro (CLI, esqueleto, framework, starter, `luany/pt`, `luany/lphp`). Correm no GitHub (workflow E2E) e à mão antes de um release; não fazem parte do pacote (`export-ignore`) nem do PHPUnit.
+They cover the whole ecosystem (CLI, skeleton, framework, starter). They run on GitHub (E2E workflow) and by hand before a release; they are not part of the package (`export-ignore`) nor of PHPUnit.
 
-Instalações reais (Packagist), servidor HTTP real (`luany serve`) e `curl`. Cada script imprime ✓/✗ e termina com código ≠ 0 se algo falhar.
+Real installs (Packagist), a real HTTP server (`luany serve`) and `curl`. Each script prints ✓/✗ and exits with a non-zero code when something fails.
 
-| Script | Cenário |
+| Script | Scenario |
 |---|---|
-| `01-blog.sh <projeto>` | `luany new` + `make:feature Post`: páginas, 404, CSRF, validação, CRUD, escape, `_method`, cookie de sessão |
-| `02-ops.sh <projeto>` | `doctor`, `--dry-run`, cache de rotas, `.env` encriptado em produção, páginas de erro, log |
-| `03-loja.sh <projeto>` | Projeto em português (`LUANY_SYNTAX=pt`, `luany/pt`, `pt_AO`) + `criar:funcionalidade Produto` |
-| `04-starter.sh <projeto>` | `luany/starter`: registo, verificação do email, entrar/sair, recuperação da palavra-passe, limite de tentativas |
-| `05-lphp.sh <starter> <cópia>` | L4: `.lphp` no starter, compilação, linhas, `--check`, hook de pre-commit, erros, HTTP |
-| `06-db.sh <mysql\|pgsql> <blog> <starter> <loja> <pasta>` | 01, 03 e 04 outra vez sobre MySQL / PostgreSQL, mais migrações |
-| `07-worker.sh <starter>` | Modo worker (FrankenPHP): dois membros e visitantes alternados e em simultâneo; ninguém vê a sessão, o nome, o input antigo ou a mensagem flash de outro; emails pós-resposta saem logo |
+| `01-blog.sh <project>` | `luany new` + `make:feature Post`: pages, 404, CSRF, validation, CRUD, escaping, `_method`, session cookie |
+| `02-ops.sh <project>` | `doctor`, `--dry-run`, route cache, encrypted `.env` in production, error pages, log |
+| `04-starter.sh <project>` | `luany/starter` 1.x: sign-up, email verification, sign-in and out, password recovery, throttling |
+| `06-db.sh <mysql\|pgsql> <blog> <starter> <dir>` | 01 and 04 again on MySQL / PostgreSQL, plus migrations |
+| `07-worker.sh <starter>` | Worker mode (FrankenPHP): two members and guests, in turns and at the same time; nobody sees the session, name, old input or flash message of another; emails sent after the response leave at once |
 
-## Correr
+## Run
 
 ```bash
-bash e2e/prepare.sh ~/luany-e2e                          # blog, loja e starter, a partir do Packagist
-bash e2e/run-all.sh ~/luany-e2e                          # 01–05
-E2E_DB="mysql pgsql" bash e2e/run-all.sh ~/luany-e2e     # e o 06 (precisa dos servidores abaixo)
-bash e2e/04-starter.sh ~/luany-e2e/starter               # um cenário só
-E2E_WORKER=1 bash e2e/run-all.sh ~/luany-e2e             # todos com `luany serve --worker` (precisa do frankenphp)
+bash e2e/prepare.sh ~/luany-e2e                          # blog and starter, from Packagist
+bash e2e/run-all.sh ~/luany-e2e                          # 01, 02, 04 and 07
+E2E_DB="mysql pgsql" bash e2e/run-all.sh ~/luany-e2e     # and 06 (needs the servers below)
+bash e2e/04-starter.sh ~/luany-e2e/starter               # one scenario
+E2E_WORKER=1 bash e2e/run-all.sh ~/luany-e2e             # all with `luany serve --worker` (needs frankenphp)
 ```
 
-Precisam de `luany` no PATH, `curl`, `fuser` (psmisc), `git` e o PHP com `pdo_sqlite`, `pdo_mysql`, `pdo_pgsql` e `sodium`.
+They need `luany` on the PATH, `curl`, `fuser` (psmisc), `git` and PHP with `pdo_sqlite`, `pdo_mysql`, `pdo_pgsql` and `sodium`.
 
-Com `E2E_WORKER=1`, cada servidor arranca com `luany serve --worker`: a aplicação fica em memória e serve todos os pedidos, por isso uma fuga de estado entre visitantes faz falhar os cenários. O 07 corre sempre em modo worker e é saltado sem o binário `frankenphp` (`curl https://frankenphp.dev/install.sh | sh`, ou `FRANKENPHP_BINARY`).
+With `E2E_WORKER=1`, every server starts with `luany serve --worker`: the application stays in memory and serves every request, so state that leaks between visitors makes the scenarios fail. 07 always runs in worker mode and is skipped without the `frankenphp` binary (`curl https://frankenphp.dev/install.sh | sh`, or `FRANKENPHP_BINARY`).
 
-No GitHub, o workflow **E2E** (`.github/workflows/e2e.yml`) corre tudo todas as noites (num segundo job, outra vez em modo worker), em cada push para a `main` e nos PRs que mexem na CLI. Usa a CLI do próprio checkout e as versões publicadas de todos os outros pacotes, por isso apanha também um release de outro pacote que estrague um projeto.
+On GitHub, the **E2E** workflow (`.github/workflows/e2e.yml`) runs everything every night (in a second job, again in worker mode), on every push to `main` and on the PRs that touch the CLI. It uses the CLI of the checkout and the published versions of every other package, so it also catches a release of another package that breaks a project.
 
-## Bases de dados (só para o 06)
+## Databases (only for 06)
 
-No GitHub são serviços do workflow. Localmente, contentores próprios:
+On GitHub they are services of the workflow. Locally, containers of their own:
 
 ```bash
 docker run -d --name luany-e2e-mysql -p 127.0.0.1:3319:3306 -e MYSQL_ROOT_PASSWORD=e2e-root \
   -e MYSQL_DATABASE=luany_e2e -e MYSQL_USER=luany -e MYSQL_PASSWORD=e2e-pass mysql:8.4
 docker run -d --name luany-e2e-pgsql -p 127.0.0.1:5439:5432 -e POSTGRES_USER=luany \
   -e POSTGRES_PASSWORD=e2e-pass -e POSTGRES_DB=luany_e2e postgres:16-alpine
-# no fim: docker rm -f luany-e2e-mysql luany-e2e-pgsql
+# at the end: docker rm -f luany-e2e-mysql luany-e2e-pgsql
 ```
 
-No Ubuntu: `sudo apt install php8.3-mysql php8.3-pgsql psmisc`.
+On Ubuntu: `sudo apt install php8.3-mysql php8.3-pgsql psmisc`.

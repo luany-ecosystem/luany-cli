@@ -2,7 +2,6 @@
 
 namespace LuanyCli\Tests\Output;
 
-use LuanyCli\Output\Messages;
 use LuanyCli\Output\Output;
 use PHPUnit\Framework\TestCase;
 
@@ -54,7 +53,7 @@ class StructuredOutputTest extends TestCase
     {
         $r = $this->json('make:controller Post');
 
-        $this->assertSame('luany.cli/1', $r['schema']);
+        $this->assertSame('luany.cli/2', $r['schema']);
         $this->assertTrue($r['ok']);
         $this->assertSame('make:controller', $r['command']);
         $this->assertFalse($r['dry_run']);
@@ -117,18 +116,6 @@ class StructuredOutputTest extends TestCase
         $this->assertStringContainsString('does not support --dry-run yet; nothing was done', $out);
     }
 
-    public function test_messages_follow_the_developer_language(): void
-    {
-        file_put_contents($this->project . '/.env', "LUANY_DEV_LANGUAGE=pt\n");
-
-        $r = $this->json('make:view pages.sobre');
-        $this->assertSame('LUANY-MAKE-003', $r['messages'][0]['code'], 'same code in every language');
-        $this->assertSame('Vista criada: views/pages/sobre.lte', $r['messages'][0]['text']);
-
-        [, $out] = $this->luany('make:controller');
-        $this->assertStringContainsString('Utilização: luany criar:controlador <Nome>', $out);
-    }
-
     public function test_feature_dry_run_plans_every_file(): void
     {
         $r = $this->json('make:feature Post title:string --dry-run');
@@ -176,15 +163,6 @@ class StructuredOutputTest extends TestCase
         $this->assertSame('LUANY-VIEW-003', $r['error']['code']);
         $this->assertSame('views/a.lte', $r['data']['diagnostics'][0]['file']);
         $this->assertSame(2, $r['data']['diagnostics'][0]['line']);
-    }
-
-    public function test_catalogs_have_the_same_codes(): void
-    {
-        $codes = fn (string $lang): array => array_values(array_filter(
-            array_keys(Messages::catalog($lang)),
-            fn (string $k): bool => str_starts_with($k, 'LUANY-') || str_starts_with($k, 'kind.')
-        ));
-        $this->assertSame($codes('en'), $codes('pt'));
     }
 
     public function test_new_file_diff_format(): void

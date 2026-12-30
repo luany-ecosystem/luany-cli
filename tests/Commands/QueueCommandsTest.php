@@ -9,7 +9,6 @@ use LuanyCli\Commands\QueueTableCommand;
 use LuanyCli\Env;
 use LuanyCli\Output\CommandError;
 use LuanyCli\Support\InvalidNameException;
-use LuanyCli\Support\Portuguese;
 use PHPUnit\Framework\TestCase;
 
 /** The commands in a project of their own, each in its process. */
@@ -61,13 +60,6 @@ class QueueCommandsTest extends TestCase
         }
         $this->assertDirectoryDoesNotExist($this->base . '/app');
         $this->assertSame([], glob($this->base . '/database/seeders/*') ?: []);
-    }
-
-    public function test_every_command_has_a_portuguese_name(): void
-    {
-        foreach (['make:job', 'queue:work', 'queue:restart', 'queue:failed', 'queue:retry', 'queue:forget', 'queue:table', 'schedule:run', 'schedule:work', 'schedule:list'] as $command) {
-            $this->assertNotNull(Portuguese::commandAlias($command), $command);
-        }
     }
 
     public function test_from_the_queue_to_the_failed_jobs_and_the_schedule(): void
@@ -129,7 +121,7 @@ class QueueCommandsTest extends TestCase
         $this->assertStringContainsString('1 job(s) would', $this->luany('queue:retry all --dry-run'));
         $this->assertStringContainsString('no failed job [x]', $this->luany('queue:retry x'));
         $this->assertStringContainsString('1 job(s) back', $this->luany("queue:retry {$id}"));
-        $this->luany('fila:trabalhar --once');
+        $this->luany('queue:work --once');
         $this->assertStringContainsString('1 failed job(s) deleted', $this->luany('queue:forget all'));
         $this->assertStringContainsString('No failed jobs', $this->luany('queue:failed'));
         $this->assertStringContainsString('Unknown option', $this->luany('queue:work --slep=3'));

@@ -18,7 +18,7 @@ as() { JAR=$1; shift; req "$@"; }   # as <jar> METHOD path … : req with that v
 
 section "Setup"
 grep -q 'Worker::' public/index.php && ok "public/index.php has the worker branch" || fail "public/index.php has no Worker:: branch"
-luany migrar >/dev/null 2>&1 && ok "luany migrar" || fail "luany migrar"
+luany migrate >/dev/null 2>&1 && ok "luany migrate" || fail "luany migrate"
 rm -rf storage/rate-limits
 start_server "$APP" "$PORT" AUTH_THROTTLE_MAX=1000
 A=$(mktemp); B=$(mktemp); G=$(mktemp); H=$(mktemp)

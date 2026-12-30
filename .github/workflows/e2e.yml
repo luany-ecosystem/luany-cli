@@ -7,10 +7,10 @@ name: E2E
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 2.x]
     paths: ["src/**", "stubs/**", "resources/**", "bin/**", "e2e/**", "composer.*", ".github/workflows/e2e.yml"]
   push:
-    branches: [main]
+    branches: [main, 2.x]
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   e2e:
-    name: Scenarios 01–07
+    name: Scenarios
     runs-on: ubuntu-latest
     timeout-minutes: 40
 

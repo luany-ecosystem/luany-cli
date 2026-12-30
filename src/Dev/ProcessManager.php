@@ -84,14 +84,6 @@ class ProcessManager
         // the current process environment including putenv() changes.
         putenv("LDE_WS_PORT={$wsPort}");
 
-        // .lphp files (luany/lphp): compile them all now, and let the watcher
-        // recompile each one when it is saved.
-        $lphp = \LuanyCli\Commands\CompileCommand::compilerPath($projectRoot);
-        if ($lphp !== null) {
-            putenv('LDE_PHP=' . PHP_BINARY);
-            putenv("LDE_LPHP={$lphp}");
-            \LuanyCli\Commands\CompileCommand::compileProject($projectRoot);
-        }
         putenv("LDE_CLIENT_PATH=" . realpath(__DIR__ . '/../Resources/dev/client.js'));
 
         $this->phpProcess  = $this->spawnPhp($projectRoot, $host, $port);
